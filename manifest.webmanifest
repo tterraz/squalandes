@@ -1,2 +1,2 @@
-{"name": "Dents de requins fossiles", "short_name": "Dents de requins", "lang": "fr", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FFFFFF", "theme_color": "#2A2118",
+{"name": "Squalandes, dents de requins du Miocène des Landes", "short_name": "Squalandes", "lang": "fr", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FFFFFF", "theme_color": "#2A2118",
  "icons": [{"src": "icone-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"}]}

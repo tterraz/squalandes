@@ -103,7 +103,7 @@ body.lecture>*:not(#impression){display:none}
 #impression[hidden]{display:none}
 #impression .outils{max-width:794px;margin:0 auto 8px}
 #impression>.aide{max-width:794px;margin:0 auto 8px;color:#9B1C1C}
-.a4{--k:1;position:relative;width:794px;height:1122px;margin:0 auto;padding:40px 48px;background:#fff;color:var(--ink);display:flex;flex-direction:column;gap:calc(16px*var(--k));overflow:hidden;font-size:calc(13px*var(--k));line-height:1.42;box-shadow:0 0 0 1px var(--line)}
+.a4{--k:1;--photo:200px;position:relative;width:794px;height:1122px;margin:0 auto;padding:40px 48px;background:#fff;color:var(--ink);display:flex;flex-direction:column;gap:calc(16px*var(--k));overflow:hidden;font-size:calc(13px*var(--k));line-height:1.42;box-shadow:0 0 0 1px var(--line)}
 .a4>*{flex-shrink:0;max-width:none;margin:0;padding:0}
 .a4 p,.a4 h1,.a4 h2,.a4 ul,.a4 ol,.a4 figure{margin:0}
 .a4 em{font-style:italic}
@@ -125,7 +125,7 @@ body.lecture>*:not(#impression){display:none}
 .a4 tr{border-top:1px solid #CDBFA8}
 .a4 th{width:36%;text-align:left;font-weight:500;color:var(--muted);vertical-align:top}
 .a4 th,.a4 td{padding:calc(4px*var(--k)) 8px calc(4px*var(--k)) 0;overflow-wrap:anywhere}
-.a4 .terrain img{display:block;width:100%;height:calc(200px*var(--k));object-fit:cover;border-radius:5px;margin-top:6px}
+.a4 .terrain img{display:block;width:auto;height:auto;max-width:100%;max-height:var(--photo);border-radius:5px;margin-top:6px}
 .a4 .rem{border:1px solid #CDBFA8;border-radius:5px;padding:9px 12px;margin-top:4px;overflow-wrap:anywhere}
 .a4 .rem strong{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .a4 footer{margin-top:auto;border:1.5px solid var(--ink);padding:9px 16px;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:16px;align-items:center;font-size:12px;color:var(--ink)}
@@ -148,3 +148,10 @@ body.lecture>*:not(#impression){display:none}
 .dex .manque .nm,.dex .manque .etat{color:var(--muted)}
 .statut{display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:8px;padding:12px;margin:0 0 12px}
 .fiche ol{margin:0;padding-left:20px}
+.btn.lieu{font-size:14px;padding:6px 12px;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.version{margin:4px 0 0;font-size:13px;color:var(--muted)}
+#maj{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--soft,#F5EFE6);font-size:14px}#maj[hidden]{display:none}#maj span{flex:1 1 220px}
+.photo img{display:block;width:100%;height:150px;object-fit:contain}.photo p:empty,#trouvailleEtat:empty,#gpsEtat:empty{display:none}
+#dexGrille h3{margin:20px 0 8px}
+.faite{opacity:.65}.trouvailles .ligne{cursor:default}
+.btn.mini{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;font-size:14px}.btn.mini img{width:32px;height:44px;object-fit:contain}

@@ -17,17 +17,18 @@ let ouvrir = null;
 export function brancher(f) { ouvrir = f; actualiser(); }
 async function actualiser() {
   const E = etats(await toutes().catch(() => [])), oui = E.filter(e => e.etat === "trouvee").length, cf = E.filter(e => e.etat === "confirmer").length, dents = E.reduce((s, e) => s + e.f.length, 0), part = v => `width:${100 * v / E.length}%`;
-  $("dex").textContent = `Squalodex ${oui}/${E.length}`;
-  $("dexBilan").replaceChildren(el("p", {class: "pc", texte: `${pluriel(oui, "espèce trouvée", "espèces trouvées")} sur ${E.length}`}), el("span", {class: "barre double"}, el("i", {style: part(oui)}), el("i", {class: "cf", style: part(cf)})),
-    el("p", {class: "aide", texte: `${Math.round(100 * oui / E.length)} % · ${cf} à confirmer · ${E.length - oui - cf} à trouver · ${pluriel(dents, "dent", "dents")} en fiche`}));
-  $("dexGrille").replaceChildren(...E.map(e => { const d = el("span", {class: "pic", "aria-hidden": "true"}); d.innerHTML = DRAW(e.sp);
-    return el("button", {type: "button", class: "card " + e.etat, onclick: () => ouvrir(e.sp)}, el("span", {class: "num", texte: "N° " + String(e.n).padStart(2, "0")}), d, el("span", {class: "nm", texte: e.sp.nom}), el("span", {class: "cm", texte: e.sp.com}), el("span", {class: "etat", texte: legende(e)})); }));
+  $("dex").textContent = `Squalodex ${oui}/${E.length}${cf ? `, ${cf} à confirmer` : ""}`;
+  $("dexBilan").replaceChildren(el("p", {class: "pc", texte: `${pluriel(oui, "trouvée", "trouvées")}, ${cf} à confirmer`}), el("span", {class: "barre double"}, el("i", {style: part(oui)}), el("i", {class: "cf", style: part(cf)})),
+    el("p", {class: "aide", texte: `${E.length - oui - cf} à trouver sur ${E.length} espèces · ${pluriel(dents, "dent", "dents")} en fiche`}));
+  const vignette = e => { const d = el("span", {class: "pic", "aria-hidden": "true"}); d.innerHTML = DRAW(e.sp);
+    return el("button", {type: "button", class: "card " + e.etat, onclick: () => ouvrir(e.sp)}, el("span", {class: "num", texte: "N° " + String(e.n).padStart(2, "0")}), d, el("span", {class: "nm", texte: (e.etat === "confirmer" ? "cf. " : "") + e.sp.nom}), el("span", {class: "cm", texte: e.sp.com}), el("span", {class: "etat", texte: legende(e)})); };
+  $("dexGrille").replaceChildren(...[["trouvee", "Trouvées"], ["confirmer", "À confirmer"], ["manque", "À trouver"]].flatMap(([etat, titre]) => { const L = E.filter(e => e.etat === etat); return L.length || etat !== "manque" ? [el("h3", {texte: `${titre} (${L.length})`}), L.length ? el("div", {class: "grid dex"}, ...L.map(vignette)) : el("p", {class: "aide", texte: etat === "trouvee" ? "Aucune pour l'instant." : "Aucune."})] : []; }));
 }
 /** Bloc « Squalodex » de la fiche d'une espece : etat, fiches de l'utilisateur, case a cocher a la main */
 export function statut(sp) {
   const z = el("div", {class: "statut"});
   const dessiner = async () => { const e = etats(await toutes().catch(() => []))[SP.indexOf(sp)];
-    z.replaceChildren(el("strong", {texte: legende(e)}), el("div", {class: "rang"}, ...e.f.map(f => el("button", {type: "button", class: "btn", texte: "Fiche " + (dates(f.date).courte || "sans date"), onclick: () => montrer(f)})),
+    z.replaceChildren(el("strong", {texte: legende(e)}), el("div", {class: "rang"}, ...[...e.f].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(f => el("button", {type: "button", class: "btn mini", onclick: () => montrer(f)}, f.vues[0] && el("img", {src: f.vues[0].url, alt: ""}), el("span", {texte: [f.cf && "cf.", dates(f.date).courte || "sans date", f.hauteur && String(f.hauteur).replace(".", ",") + " mm"].filter(Boolean).join(" · ")}))),
       (e.main || e.etat !== "trouvee") && el("button", {type: "button", class: "btn", texte: e.main ? "Ne plus marquer comme trouvée" : "Marquer comme trouvée", onclick: () => { const s = lues(); if (!s.delete(sp.nom)) s.add(sp.nom); localStorage.setItem("trouvees", JSON.stringify([...s])); dessiner(); actualiser(); }}))); };
   dessiner(); return z;
 }

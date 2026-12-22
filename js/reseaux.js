@@ -43,7 +43,8 @@ export class Reseaux {
       coin = b; r = recadrer(im, ...b); p = await this.carte(r); n = principal(p).m; if (!n) return null;
       m = {l: im.l, h: im.h, d: new Uint8Array(im.l * im.h)}; for (let y = 0; y < r.h; y++) m.d.set(n.d.subarray(y * r.l, (y + 1) * r.l), (y + b[1]) * im.l + b[0]);
     }
-    return this.finir(r, dilater(sansTraits(n), 3), i => p.d[i], coin[0], coin[1], 1);
+    const {net, traits} = sansTraits(n), zone = dilater(net, 3), pres = dilater(traits, 4).d; zone.d = zone.d.map((v, i) => v && (net.d[i] || !pres[i]) ? 1 : 0);
+    return this.finir(r, zone, i => p.d[i], coin[0], coin[1], 1);
   }
   finir(r, zone, f, x, y, k) {
     const a = new Uint8Array(r.l * r.h); for (let i = 0; i < a.length; i++) a[i] = zone.d[i] ? Math.trunc(Math.min(1, Math.max(0, f(i))) * 255) : 0;
@@ -82,10 +83,14 @@ export function carre(im, C = 224) {
   for (let i = 0; i < r.length; i++) r[i] = bord[i % 3]; const ox = Math.round((C - l) / 2), oy = Math.round((C - h) / 2);
   for (let y = 0; y < h; y++) r.set(d.subarray(3 * y * l, 3 * (y + 1) * l), 3 * ((y + oy) * C + ox)); return image(C, C, 3, r);
 }
-/** Retire ce qui est fin comme une ligne de quadrillage (4 px au plus), sans emousser les pointes */
+/** Separe la dent (`net`) des lignes de quadrillage qui y collent (`traits`) : morceaux de 4 px de large au plus qui s'en ecartent de plus de 8 px.
+    Un morceau fin mais court (pointe, denticule) reste a la dent. */
 export function sansTraits(m) {
-  const vide = {l: m.l, h: m.h, d: m.d.map(v => 1 - v)}, e = dilater(vide, 2), o = plusGrand({l: m.l, h: m.h, d: e.d.map(v => 1 - v)}); if (!o) return m;
-  const g = dilater(o, 8).d; return {l: m.l, h: m.h, d: m.d.map((v, i) => v & g[i])};
+  const forme = d => ({l: m.l, h: m.h, d}), rien = {net: m, traits: forme(new Uint8Array(m.d.length))};
+  const e = dilater(forme(m.d.map(v => 1 - v)), 2), coeur = plusGrand(forme(e.d.map(v => 1 - v))); if (!coeur) return rien;
+  const o = dilater(coeur, 2).d, g = dilater(coeur, 10).d, q = etiqueter(forme(m.d.map((v, i) => v && !o[i] ? 1 : 0))), loin = new Set();
+  for (let i = 0; i < g.length; i++) if (q.e[i] && !g[i]) loin.add(q.e[i]);
+  const traits = m.d.map((v, i) => loin.has(q.e[i]) ? 1 : 0); return {net: forme(m.d.map((v, i) => v && !traits[i] ? 1 : 0)), traits: forme(traits)};
 }
 /** Part du plus petit rectangle englobant occupee par l'objet : pres de 1 pour une etiquette */
 export function rectangle(m) {

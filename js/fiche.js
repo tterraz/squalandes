@@ -1,6 +1,8 @@
 // Fiches A4 des dents : saisie, enregistrement sur l'appareil (IndexedDB), affichage et impression.
 import {$, el} from "./dom.js";
 import {rappeler} from "./sauvegarde.js";
+import {FICHES} from "./base.js";
+import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
 import {SP} from "./fiches.js";
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
@@ -19,14 +21,8 @@ export const jour = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v 
 export function dates(s) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? {longue: `${+m[3] === 1 ? "1er" : +m[3]} ${MOIS[m[2] - 1]} ${m[1]}`, courte: `${m[3]}/${m[2]}/${m[1]}`} : {longue: "", courte: ""}; }
 
 // ---- Enregistrement
-const promesse = r => new Promise((ok, non) => { r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
-async function base(mode, f) {
-  const o = indexedDB.open("dents-fiches", 1); o.onupgradeneeded = () => o.result.createObjectStore("fiches", {keyPath: "id", autoIncrement: true});
-  const b = await promesse(o); try { return await promesse(f(b.transaction("fiches", mode).objectStore("fiches"))); } finally { b.close(); }
-}
-export const toutes = () => base("readonly", m => m.getAll());
-export const garder = f => base("readwrite", m => m.put(f));
-const oter = id => base("readwrite", m => m.delete(id));
+export const {toutes, garder} = FICHES;
+const {oter} = FICHES;
 
 // ---- Images
 const url = (c, type) => c.toDataURL(type, .88);
@@ -36,26 +32,26 @@ export function vues(photos) {
   for (const p of photos) if (prises.length < 3 && !prises.includes(p)) prises.push(p);
   return prises.map(p => { const {l, h, d} = p.r.vue, c = el("canvas", {width: l, height: h}); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0); return {face: p.face, url: url(c, "image/png")}; });
 }
-async function reduite(fichier) {
+export async function reduite(fichier) {
   const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, 1200 / Math.max(b.width, b.height)), c = el("canvas", {width: Math.round(b.width * k), height: Math.round(b.height * k)});
   c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); b.close(); return url(c, "image/jpeg");
 }
 
 // ---- Saisie
-let courante = null; const S = $("saisie"), CHAMPS = ["espece", "auteur", "position", "hauteur", "largeur", "etat", "gisement", "date", "observe", "remarques"];
+let courante = null; const S = $("saisie"), CHAMPS = ["espece", "auteur", "position", "hauteur", "largeur", "etat", "commune", "departement", "gps", "date", "observe", "remarques"];
 S.espece.append(...SP.map(s => el("option", {value: s.nom, texte: s.nom})));
 S.espece.onchange = () => { S.auteur.value = AUTEUR[S.espece.value] || ""; };
 /** Ouvre la saisie ; `f` : valeurs de depart (fiche nouvelle ou enregistree) */
 export function saisir(f) {
-  courante = {auteur: AUTEUR[f.espece] || "", gisement: localStorage.getItem("gisement") || "", ...f}; for (const k of CHAMPS) S[k].value = courante[k] ?? ""; S.cf.checked = !!courante.cf; S.terrain.value = ""; $("saisieErr").textContent = "";
-  $("saisieVues").textContent = courante.vues.length ? `${courante.vues.length} photo${courante.vues.length > 1 ? "s détourées" : " détourée"} dans la fiche.` : "Aucune photo : la fiche n'aura que le texte."; $("dlgSaisie").showModal();
+  courante = {auteur: AUTEUR[f.espece] || "", ...f}; Object.assign(courante, "gisement" in f ? lieu(f) : dernier()); for (const k of CHAMPS) S[k].value = courante[k] ?? ""; S.cf.checked = !!courante.cf; S.terrain.value = ""; $("saisieErr").textContent = "";
+  $("saisieVues").textContent = courante.vues.length ? `${courante.vues.length} photo${courante.vues.length > 1 ? "s détourées" : " détourée"} dans la fiche.` : "Aucune photo : la fiche n'aura que le texte."; $("dlgSaisie").showModal(); proposer(S, $("lieux"));
 }
-$("saisieNon").onclick = () => $("dlgSaisie").close();
+nommer(S.departement); $("saisieNon").onclick = () => $("dlgSaisie").close();
 S.onsubmit = async e => {
   e.preventDefault(); $("saisieOk").disabled = true;
   try {
-    const f = {...courante, cf: S.cf.checked, modifie: Date.now()}; f.uid ||= crypto.randomUUID(); for (const k of CHAMPS) f[k] = S[k].value.trim(); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
-    f.id = await garder(f); localStorage.setItem("gisement", f.gisement); navigator.storage?.persist?.(); montrer(f); compter();
+    const f = {...courante, cf: S.cf.checked, modifie: Date.now()}; f.uid ||= crypto.randomUUID(); for (const k of CHAMPS) f[k] = S[k].value.trim(); f.departement = departement(f.departement); f.gisement = texteLieu(f); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
+    f.id = await garder(f); retenir(f); if (f.trouvaille) document.dispatchEvent(new CustomEvent("fichee", {detail: f.trouvaille})); navigator.storage?.persist?.(); montrer(f); compter();
   } catch (x) { $("saisieErr").textContent = "Fiche non enregistrée : " + x.message; } finally { $("saisieOk").disabled = false; }
 };
 
@@ -75,8 +71,12 @@ function page(f) {
         (f.remarques || f.cf) && el("div", {class: "rem"}, el("strong", {texte: "Remarques"}), f.remarques && el("p", {texte: f.remarques}), f.cf && el("p", {texte: "« cf. » : détermination à confirmer."})))),
     el("footer", {}, el("span", {}, ...nomEspece(f), f.auteur && " " + f.auteur), el("span", {class: "ld", texte: [AGE, f.gisement, d.courte].filter(Boolean).join(" · ")})));
 }
-/** Reduit le texte jusqu'a ce que tout tienne : le bas de page (lieu et date) ne sort jamais de la feuille */
-function ajuster(a) { for (let k = 1; k >= .6; k -= .02) { a.style.setProperty("--k", k); if (a.scrollHeight <= a.clientHeight && a.querySelector("footer").offsetTop + a.querySelector("footer").offsetHeight <= a.clientHeight - 38) return true; } return false; }
+/** Choisit la plus grande taille de texte, puis de photo de terrain, qui tienne : le bas de page (lieu et date) ne sort jamais de la feuille */
+function ajuster(a) {
+  const pied = a.querySelector("footer"), tient = (k, photo) => { a.style.setProperty("--k", k); a.style.setProperty("--photo", photo + "px"); return a.scrollHeight <= a.clientHeight && pied.offsetTop + pied.offsetHeight <= a.clientHeight - 38; };
+  for (let k = 1; k >= .6; k -= .02) if (tient(k, 200 * k)) { for (let h = 340; h > 200 * k; h -= 10) if (tient(k, h)) return true; return tient(k, 200 * k); }
+  return false;
+}
 const echelle = () => { const a = document.querySelector("#impression .a4"); if (a) a.style.zoom = Math.min(1, (innerWidth - 16) / 794); };
 export async function montrer(f) {
   const a = page(f), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});

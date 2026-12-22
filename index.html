@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Identifier une dent de requin fossile</title>
+<title>Squalandes : dents de requins du Miocène des Landes</title>
 <meta name="theme-color" content="#2A2118">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
@@ -12,10 +12,12 @@
 </head>
 <body>
 <header>
-  <p class="k">Fonctionne sans réseau · Miocène des Landes</p>
-  <h1>Identifier une dent de requin fossile</h1>
+  <p class="k">Dents de requins du Miocène des Landes · Fonctionne sans réseau</p>
+  <h1>Squalandes</h1>
   <p class="sub">Photographiez la dent, répondez à ce que vous pouvez : trois candidats sont proposés. Les photos ne quittent pas l'appareil.</p>
   <div id="installer" aria-live="polite"></div>
+  <p class="version" id="version"></p>
+  <div id="maj" role="status" hidden><span>Nouvelle version prête. Les photos en cours seront à reprendre, les fiches enregistrées sont gardées.</span><button type="button" class="btn fort" id="recharger">Recharger</button></div>
 </header>
 <main>
   <section class="bloc" aria-labelledby="tPhotos">
@@ -23,12 +25,15 @@
     <p class="aide">Une photo par face, une seule dent par photo, sur fond uni si possible. Dans la paume ou entre les doigts : touchez « Encadrer ».</p>
     <div class="rang">
       <button type="button" class="btn fort" id="ajouter">Ajouter des photos</button>
+      <button type="button" class="btn fort" id="nouvelleTrouvaille">Trouvaille</button>
+      <button type="button" class="btn" id="trouvailles" hidden></button>
       <button type="button" class="btn" id="nouvelle">Nouvelle dent</button>
       <button type="button" class="btn" id="aide">Aide</button>
       <button type="button" class="btn" id="dex">Squalodex</button>
       <button type="button" class="btn" id="mesFiches">Mes fiches</button>
       <input type="file" id="fichiers" accept="image/*" multiple hidden>
     </div>
+    <p class="aide" id="trouvailleEtat" role="status"></p>
     <div class="photos" id="photos"></div>
   </section>
   <section style="flex:1 1 300px;min-width:0;max-width:100%" aria-labelledby="tObs">
@@ -94,6 +99,7 @@
 <dialog id="dlgAide" aria-labelledby="tAide"><div class="fiche mode"><div class="top"><h2 id="tAide">Mode d'emploi</h2><button type="button" class="btn" id="aideNon">Fermer</button></div>
   <h3>Avant de partir sur le terrain</h3>
   <ol><li>Avec du réseau, touchez « Installer pour le terrain » et attendez « Prêt hors connexion ».</li><li>Dans le menu du navigateur, choisissez « Ajouter à l'écran d'accueil ».</li><li>Passez en mode avion et essayez une photo.</li></ol>
+  <p>Les mises à jour se téléchargent seules avec du réseau. Quand « Nouvelle version prête » s'affiche, touchez « Recharger ».</p>
   <h3>Prendre les photos</h3>
   <ul><li>Une seule dent par photo, nette, prise bien au-dessus, sur un fond uni et mat.</li><li>Une photo de la face linguale (bombée) et une de la face labiale (plate). Le profil est facultatif.</li><li>Une lumière rasante fait ressortir les stries et les crénelures.</li><li>Dent dans la paume, entre les doigts ou parmi d'autres : touchez « Encadrer » et tracez un cadre au plus près.</li><li>Indiquez la face sous chaque photo : les stries comptent surtout sur la face linguale.</li></ul>
   <h3>Répondre aux questions</h3>
@@ -102,14 +108,16 @@
   <ul><li>Vérifiez d'abord que le détourage et les denticules entourés sont justes. Sinon, encadrez la dent.</li><li>Le genre est plus sûr que l'espèce. Son pourcentage est la somme de ceux de ses espèces.</li><li>Les pourcentages comparent les 17 espèces ou groupes de la liste : une dent d'une autre espèce recevra quand même des candidats.</li><li>Sur des photos de musées inconnus du modèle, le bon groupe de genres est premier environ une fois sur deux, et parmi les trois premiers trois fois sur quatre. Vos réponses améliorent ce résultat.</li></ul>
   <h3>Créer une fiche</h3>
   <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
+  <h3>Sur le terrain : « Trouvaille »</h3>
+  <ul><li>Prenez une photo de chaque face, puis « Enregistrer la trouvaille ». Le lieu et la date sont déjà remplis.</li><li>Un contrôle signale une photo floue, sombre ou mal cadrée tant que la dent est en main. Il ne bloque jamais l'enregistrement.</li><li>La position GPS n'est notée que si vous cochez la case. Elle reste sur l'appareil et dans la sauvegarde, jamais sur la fiche imprimée.</li><li>Plus tard, « À analyser » puis « Analyser » : la fiche reprend le lieu, la date, la position et la note.</li></ul>
   <h3>Squalodex</h3>
-  <ul><li>Une espèce passe en couleur avec une fiche sans « cf. », ou quand vous la marquez comme trouvée.</li></ul>
+  <ul><li>« À confirmer » : vous n'avez que des fiches « cf. » de cette espèce.</li><li>« Trouvée » : vous avez une fiche sans « cf. », ou vous l'avez marquée comme trouvée.</li><li>Touchez une espèce pour voir toutes ses fiches.</li></ul>
   <h3>Petit lexique</h3>
   <ul><li><strong>Couronne</strong> : partie émaillée et brillante. <strong>Racine</strong> : partie mate, en dessous.</li><li><strong>Denticules</strong> : petites pointes de chaque côté de la base de la couronne.</li><li><strong>Face linguale</strong> : côté langue, bombé. <strong>Face labiale</strong> : côté lèvres, plus plat.</li><li><strong>Crénelures</strong> : fines dents de scie le long des bords.</li></ul></div></dialog>
 <dialog id="dlgDex" aria-labelledby="tDex"><div class="fiche"><div class="top"><div><h2 id="tDex">Squalodex</h2><p class="cm">Requins et raies du Miocène des Landes</p></div><button type="button" class="btn" id="dexNon">Fermer</button></div>
   <div id="dexBilan"></div>
-  <p class="aide">Une espèce est trouvée quand une fiche sans « cf. » existe, ou quand vous la marquez vous-même. Liste provisoire, faute de faune publiée pour les Landes.</p>
-  <div class="grid dex" id="dexGrille"></div></div></dialog>
+  <p class="aide">« À confirmer » : fiches « cf. » seulement. « Trouvée » : une fiche sans « cf. », ou marquée par vous. Liste provisoire, faute de faune publiée pour les Landes.</p>
+  <div id="dexGrille"></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="fiche" id="fiche"></div></dialog>
 <dialog id="dlgCadre" aria-label="Encadrer la dent"><div class="in">
   <p class="aide">Tracez un cadre autour de la dent, au plus près, du doigt ou à la souris.</p>
@@ -122,7 +130,11 @@
   <label>Espèce<select name="espece"></select></label>
   <label class="case"><input type="checkbox" name="cf"> À confirmer (« cf. » devant le nom)</label>
   <label>Auteur de l'espèce<input name="auteur" maxlength="60"></label>
-  <label>Lieu<input name="gisement" maxlength="120" placeholder="Commune, département"></label>
+  <label>Commune ou lieu-dit<input name="commune" maxlength="120" list="communes" autocomplete="off"></label>
+  <label>Département<input name="departement" maxlength="60" list="departements" autocomplete="off"></label>
+  <datalist id="communes"></datalist><datalist id="departements"></datalist>
+  <div class="large" id="lieux" hidden><p class="aide">Lieux déjà saisis</p><div class="rang"></div></div>
+  <label>Coordonnées GPS, jamais imprimées<input name="gps" maxlength="60" autocomplete="off"></label>
   <label>Date de récolte<input type="date" name="date"></label>
   <label>Position dans la mâchoire<input name="position" maxlength="60" list="positions"></label>
   <datalist id="positions"><option>Dent antérieure</option><option>Dent latérale</option><option>Dent postérieure</option><option>Dent symphysaire</option></datalist>
@@ -135,6 +147,26 @@
   <p class="err large" id="saisieErr" role="alert"></p>
   <div class="rang large"><button class="btn fort" id="saisieOk">Enregistrer la fiche</button><button type="button" class="btn" id="saisieNon">Annuler</button></div>
 </form></dialog>
+<dialog id="dlgTrouvaille" aria-labelledby="tTrouvaille"><form class="fiche saisie" id="trouvaille">
+  <h2 id="tTrouvaille">Trouvaille</h2>
+  <p class="aide">Photographiez, enregistrez, continuez à chercher. L'analyse et la fiche se font plus tard.</p>
+  <div class="rang large"><button type="button" class="btn fort" id="prendrePhoto">Prendre une photo</button><button type="button" class="btn" id="galerie">Choisir des photos</button></div>
+  <input type="file" id="appareil" accept="image/*" capture="environment" hidden><input type="file" id="galerieFichiers" accept="image/*" multiple hidden>
+  <div class="photos large" id="trouvaillePhotos"></div>
+  <label>Commune ou lieu-dit<input name="commune" maxlength="120" list="communes" autocomplete="off"></label>
+  <label>Département<input name="departement" maxlength="60" list="departements" autocomplete="off"></label>
+  <div class="large" id="trouvailleLieux" hidden><p class="aide">Lieux déjà saisis</p><div class="rang"></div></div>
+  <label>Date de récolte<input type="date" name="date"></label>
+  <label class="case"><input type="checkbox" name="position"> Noter la position GPS</label>
+  <p class="aide large" id="gpsEtat" role="status"></p>
+  <label class="large">Note<textarea name="note" rows="2" maxlength="500"></textarea></label>
+  <p class="err large" id="trouvailleErr" role="alert"></p>
+  <div class="rang large"><button class="btn fort" id="trouvailleOk">Enregistrer la trouvaille</button><button type="button" class="btn" id="trouvailleNon">Annuler</button></div>
+</form></dialog>
+<dialog id="dlgTrouvailles" aria-labelledby="tTrouvailles"><div class="fiche"><div class="top"><h2 id="tTrouvailles">Trouvailles</h2><button type="button" class="btn" id="trouvaillesNon">Fermer</button></div>
+  <p class="aide">Gardées sur cet appareil, avec les photos d'origine. Elles ne sont pas dans la sauvegarde : faites la fiche d'abord.</p>
+  <div class="grid trouvailles" id="listeTrouvailles"></div>
+  <p class="rang"><button type="button" class="btn" id="purger" hidden>Supprimer celles déjà en fiche</button></p></div></dialog>
 <dialog id="dlgFiches" aria-labelledby="tFiches"><div class="fiche"><div class="top"><h2 id="tFiches">Mes fiches</h2><button type="button" class="btn" id="fichesNon">Fermer</button></div>
   <p class="aide">Gardées sur cet appareil seulement. Une sauvegarde contient toutes les fiches, leurs photos, les lieux et le Squalodex.</p>
   <div class="rang"><button type="button" class="btn fort" id="sauver">Sauvegarder</button><button type="button" class="btn" id="restaurer">Restaurer</button><input type="file" id="fichierSauvegarde" hidden></div>

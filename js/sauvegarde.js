@@ -1,7 +1,7 @@
 // Sauvegarde de toutes les fiches et du Squalodex dans un fichier, et restauration (fusion, sans rien effacer).
 import {$, el} from "./dom.js";
 import {dates, garder, jour, toutes} from "./fiche.js";
-const FORMAT = "dents-requin", TEXTES = ["uid", "espece", "auteur", "position", "hauteur", "largeur", "etat", "gisement", "date", "observe", "remarques", "aide"], FACES = ["labiale", "profil", "linguale", "inconnue"];
+const FORMAT = "dents-requin", TEXTES = ["uid", "espece", "auteur", "position", "hauteur", "largeur", "etat", "gisement", "commune", "departement", "gps", "date", "observe", "remarques", "aide"], FACES = ["labiale", "profil", "linguale", "inconnue"];
 const image = u => typeof u === "string" && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u), liste = v => Array.isArray(v) ? v : [];
 const marquees = () => { try { return liste(JSON.parse(localStorage.getItem("trouvees"))); } catch { return []; } };
 const dire = (t, erreur) => { $("sauveEtat").textContent = t; $("sauveEtat").classList.toggle("err", !!erreur); };

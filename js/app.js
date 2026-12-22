@@ -1,11 +1,12 @@
 // Interface : photos, observations, candidats, fiches.
 import {$, el} from "./dom.js";
-import {jour, saisir, vues} from "./fiche.js";
+import {jour, reduite, saisir, vues} from "./fiche.js";
 import {brancher, statut} from "./dex.js";
+import {brancher as brancherTrouvailles, texteGps} from "./trouvailles.js";
 import {DRAW, SP} from "./fiches.js";
 import {TAXONS} from "./donnees.js";
 import {notes, parGenre} from "./fusion.js";
-import {activer, GROS, manquants, telecharger} from "./horsligne.js";
+import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
 const form = $("filtres"), COTE = 3200;
 const FACES = {inconnue: "Face inconnue", linguale: "Linguale (bombée)", labiale: "Labiale (plate)", profil: "Profil"};
 const LBL = {forme: {aiguille: "en aiguille", triangle: "triangulaire", lame: "oblique", peigne: "en peigne", pave: "en pavé"}, bords: {lisse: "bords lisses", fin: "finement crénelés", gros: "dentelés"},
@@ -13,38 +14,52 @@ const LBL = {forme: {aiguille: "en aiguille", triangle: "triangulaire", lame: "o
 
 // ---- Photos
 let fil = null, numero = 0; const photos = new Map();
-const travailleur = () => { if (!fil) { fil = new Worker("js/travailleur.js", {type: "module"}); fil.onmessage = e => recevoir(e.data); fil.onerror = e => { for (const p of photos.values()) if (p.enCours) dire(p, "Le calcul n'a pas pu démarrer. " + (e.message || ""), true); }; } return fil; };
-async function pixels(fichier) {
-  const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, COTE / Math.max(b.width, b.height)), c = document.createElement("canvas");
+const travailleur = () => { if (!fil) { fil = new Worker("js/travailleur.js", {type: "module"}); fil.onmessage = e => recevoir(e.data); fil.onerror = e => { for (const p of photos.values()) if (p.enCours) dire(p, "Le calcul n'a pas pu démarrer. " + (e.message || ""), true); for (const [, non] of attentes.values()) non(new Error("calcul impossible")); attentes.clear(); }; } return fil; };
+async function pixels(fichier, cote = COTE) {
+  const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, cote / Math.max(b.width, b.height)), c = document.createElement("canvas");
   c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d", {willReadFrequently: true}); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
 }
 function dire(p, texte, erreur) { p.etat.textContent = texte; p.etat.classList.toggle("err", !!erreur); if (erreur) p.enCours = false; p.barre.hidden = !p.enCours; }
 async function analyser(p, cadre) {
-  p.enCours = true; p.r = null; p.barre.value = 0; resultat(); dire(p, "En attente…");
+  p.enCours = true; p.r = null; p.avis.textContent = ""; p.barre.value = 0; resultat(); dire(p, "En attente…");
   try {
     const c = await pixels(p.fichier), d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
     if (!cadre) { p.toile.width = Math.round(c.width * 440 / c.height); p.toile.height = 440; p.toile.getContext("2d").drawImage(c, 0, 0, p.toile.width, 440); }
     travailleur().postMessage({id: p.id, l: c.width, h: c.height, d: d.data.buffer, cadre: cadre && cadre.map((v, i) => v * (i % 2 ? c.height : c.width))}, [d.data.buffer]);
   } catch (e) { dire(p, "Photo illisible : " + e.message, true); }
 }
-function ajouter(fichier) {
-  const p = {id: ++numero, fichier, face: "inconnue", toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"})};
+function ajouter(fichier, face = "inconnue") {
+  const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"})};
   const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
-  p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
+  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
     el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); mesureAuto(); resultat(); }})));
   photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
 }
 function recevoir(m) {
+  if (attentes.has(m.id)) { const [ok, non] = attentes.get(m.id); attentes.delete(m.id); return m.erreur ? non(new Error(m.erreur)) : ok(m.alertes); }
   const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
   p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
   x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
   const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}${m.taille ? `, ${mmTexte(m.taille.hauteur)} mm de haut` : ""}`); mesureAuto();
-  p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; resultat();
+  p.avis.textContent = m.alertes.join(" "); p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; resultat();
 }
+/** Controle rapide d'une photo de trouvaille : promesse de la liste des alertes */
+const attentes = new Map();
+async function controler(fichier) {
+  const c = await pixels(fichier, 1600), d = c.getContext("2d").getImageData(0, 0, c.width, c.height), id = "controle" + ++numero;
+  return new Promise((ok, non) => { attentes.set(id, [ok, non]); travailleur().postMessage({id, controle: true, l: c.width, h: c.height, d: d.data.buffer}, [d.data.buffer]); });
+}
+/** Charge une trouvaille : ses photos remplacent celles de la page */
+let trouvaille = null;
+function analyserTrouvaille(t) {
+  if (photos.size && !confirm("Remplacer les photos en cours ?")) return false; vider(); trouvaille = t; $("trouvailleEtat").textContent = "Trouvaille" + [t.date && " du " + t.date.split("-").reverse().join("/"), t.gisement && ", " + t.gisement].filter(Boolean).join("") + (t.note ? " : " + t.note : "");
+  for (const p of t.photos) if (p.face !== "lieu") ajouter(p.fichier, p.face); return true;
+}
+function vider() { photos.clear(); $("photos").textContent = ""; $("trouvailleEtat").textContent = ""; trouvaille = null; effacer(); }
 $("ajouter").onclick = () => $("fichiers").click();
 $("fichiers").onchange = e => { for (const f of e.target.files) ajouter(f); e.target.value = ""; };
 $("aide").onclick = () => $("dlgAide").showModal(); $("aideNon").onclick = () => $("dlgAide").close();
-$("nouvelle").onclick = () => { photos.clear(); $("photos").textContent = ""; effacer(); };
+$("nouvelle").onclick = vider;
 
 // ---- Cadre trace autour de la dent
 let cadre = null;
@@ -111,22 +126,36 @@ form.addEventListener("input", resultat); form.addEventListener("submit", e => e
 // ---- Fiche de la dent : tout est prerempli, puis corrige par l'utilisateur
 const OBS = {forme: {aiguille: "Couronne fine, en aiguille", triangle: "Couronne triangulaire, large", lame: "Couronne oblique, avec une encoche", peigne: "Plusieurs pointes en rangée", pave: "Dent plate, en pavé"}, bords: {lisse: "Bords lisses", fin: "Bords finement crénelés", gros: "Bords grossièrement dentelés"},
   den: {aucun: "Pas de denticules latéraux", une: "Une paire de denticules latéraux", plusieurs: "Deux paires de denticules latéraux ou plus"}, ling: {lisse: "Face linguale lisse", striee: "Face linguale striée ou plissée"}};
-function nouvelleFiche(nom) {
+async function nouvelleFiche(nom) {
+  const t = trouvaille, vueLieu = t?.photos.find(p => p.face === "lieu"), origine = t ? {trouvaille: t.id, commune: t.commune, departement: t.departement, gisement: t.gisement, gps: texteGps(t.gps), remarques: t.note, terrain: vueLieu && await reduite(vueLieu.fichier).catch(() => undefined)} : {};
   const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
   if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
   const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
   saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: mesuree("largeur") && !$("cassee").checked ? mmTexte(mesuree("largeur")) : "", etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
-    aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : ""});
+    aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : "", ...origine, ...(t?.date && {date: t.date})});
 }
 
 // ---- Installation hors connexion
+let telechargement = false;
 async function installation() {
   const z = $("installer"), dit = t => z.replaceChildren(el("span", {texte: t}));
   try { if (!await activer()) return dit("Ce navigateur ne permet pas l'usage hors connexion."); } catch (e) { return dit("Usage hors connexion impossible ici : " + e.message); }
-  const m = await manquants(); if (!m.length) return dit("✓ Prêt hors connexion");
-  const mo = Math.round(m.reduce((s, g) => s + g[1], 0) / 1e6), b = el("button", {type: "button", class: "btn", texte: `Installer pour le terrain (${mo} Mo)`, onclick: async () => {
-    const j = el("progress", {max: 1, value: 0, "aria-label": "Téléchargement"}); z.replaceChildren(el("span", {texte: "Téléchargement…"}), j);
-    try { await telecharger(v => { j.value = v; }); dit("✓ Prêt hors connexion"); } catch (e) { z.replaceChildren(el("span", {texte: "Interrompu : " + e.message}), b); }
+  await etatInstallation();
+}
+/** Regarde ce qui est vraiment garde sur l'appareil : « Pret » ou bouton d'installation */
+async function etatInstallation() {
+  const z = $("installer"), m = await manquants(); if (telechargement) return; if (!m.length) return z.replaceChildren(el("span", {texte: "✓ Prêt hors connexion"}));
+  const mo = Math.round(m.reduce((s, g) => s + g[1], 0) / 1e6), b = el("button", {type: "button", class: "btn", texte: mo ? `Installer pour le terrain (${mo} Mo)` : "Installer pour le terrain", onclick: async () => {
+    const j = el("progress", {max: 1, value: 0, "aria-label": "Téléchargement"}); telechargement = true; z.replaceChildren(el("span", {texte: "Téléchargement…"}), j); let erreur;
+    try { await activer(); await telecharger(v => { j.value = v; }); } catch (e) { erreur = e; } finally { telechargement = false; }
+    if (erreur) z.replaceChildren(el("span", {texte: "Interrompu : " + erreur.message}), b); else await etatInstallation();
   }}); z.replaceChildren(b, el("span", {texte: "À faire une fois, avec du réseau."}));
 }
-brancher(ouvrir); effacer(); installation();
+// au retour dans l'application : les donnees du site ont pu etre effacees entre-temps
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if ($("installer").textContent.includes("Prêt")) etatInstallation().catch(() => {}); chercher().catch(() => {}); signaler(); });
+/** Bandeau « Nouvelle version prete » ; la page ne se recharge jamais seule, pour ne pas perdre des photos en cours */
+const signaler = () => nouvelle().then(v => { $("maj").hidden = !v; }, () => {});
+$("version").textContent = "Version " + VERSION; $("recharger").onclick = () => location.reload();
+// le service worker change avant d'avoir retire l'ancienne version : attendre la fin de son activation
+navigator.serviceWorker?.addEventListener("controllerchange", () => { const w = navigator.serviceWorker.controller; w?.addEventListener("statechange", signaler); signaler(); });
+brancher(ouvrir); brancherTrouvailles({controler, analyser: analyserTrouvaille}); effacer(); installation();
