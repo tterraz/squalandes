@@ -3,6 +3,7 @@
 Application web qui aide à déterminer les dents de requins du Miocène des Landes à partir de photos. Elle s'installe sur un téléphone ou un ordinateur, puis fonctionne **sans réseau** ; les photos ne quittent pas l'appareil.
 
 - **Photos** : la dent est détourée, redressée, puis ses denticules et ses stries sont cherchés. Dans la paume ou entre les doigts, on trace un cadre autour d'elle.
+- **Taille** : mesurée automatiquement si la dent est posée sur une feuille à carreaux de 5 mm.
 - **Résultat** : trois genres et trois espèces avec leur pourcentage, ou « Incertain ».
 - **Fiches** : une page A4 par dent, à imprimer ou à enregistrer en PDF.
 - **Squalodex** : avancement des trouvailles, sur 17 espèces ou groupes (liste provisoire).

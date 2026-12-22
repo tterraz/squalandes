@@ -11,13 +11,12 @@ export function notes(TAXONS, logp, den, stries, cle = {}, taille = null) {
   const par = {}; for (const t of TAXONS) if (!t.substitut) par[t.groupe[0]] = (par[t.groupe[0]] || 0) + 1;
   const r = TAXONS.map(t => {
     let n = Math.log(moy(t.groupe.map(g => Math.exp((logp[g] ?? -9) / TEMPERATURE)))) - Math.log(t.substitut ? 3 : par[t.groupe[0]]);
-    if (t.den.length) {
-      if (den !== null) { const p = moy(t.den.map(d => VU[d])); n += Math.log(den ? p : 1 - p); }
-      for (const f of new Set(stries.map(s => s[1]))) {
-        let a = t.ling.join() === "striee" ? STRIEE : LISSE;
-        a = f === "linguale" ? a : f === "labiale" ? LISSE : a.map((v, i) => (v + LISSE[i]) / 2);
-        n += moy(stries.filter(s => s[1] === f).map(s => Math.log(a[BORNES.filter(b => s[0] >= b).length])));
-      }
+    // raies (ni denticules ni stries dans la cle) : comme « aucun » et « lisse »
+    if (den !== null) { const p = moy((t.den.length ? t.den : ["aucun"]).map(d => VU[d])); n += Math.log(den ? p : 1 - p); }
+    for (const f of new Set(stries.map(s => s[1]))) {
+      let a = t.ling.join() === "striee" ? STRIEE : LISSE;
+      a = f === "linguale" ? a : f === "labiale" ? LISSE : a.map((v, i) => (v + LISSE[i]) / 2);
+      n += moy(stries.filter(s => s[1] === f).map(s => Math.log(a[BORNES.filter(b => s[0] >= b).length])));
     }
     for (const k in cle) if (cle[k] && !t[k].includes(cle[k])) n += CONTRADICTION;
     if (taille) n -= .5 * (Math.log(Math.max(t.taille[0] / taille, taille / t.taille[1], 1)) / .2) ** 2;

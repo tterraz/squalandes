@@ -29,16 +29,16 @@ async function analyser(p, cadre) {
 }
 function ajouter(fichier) {
   const p = {id: ++numero, fichier, face: "inconnue", toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"})};
-  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
+  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
   p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
-    el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); resultat(); }})));
+    el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); mesureAuto(); resultat(); }})));
   photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
 }
 function recevoir(m) {
   const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
   p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
   x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
-  const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}`);
+  const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}${m.taille ? `, ${mmTexte(m.taille.hauteur)} mm de haut` : ""}`); mesureAuto();
   p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; resultat();
 }
 $("ajouter").onclick = () => $("fichiers").click();
@@ -66,6 +66,12 @@ const CLES = ["forme", "bords", "den", "ling"];
 const reponses = () => Object.fromEntries(CLES.map(k => [k, form.querySelector(`input[name="${k}"]:checked`)?.value || ""]));
 const tailleMm = () => { const v = parseFloat($("taille").value); return v > 0 ? v : null; };
 let premier = null;                                  // espece en tete et son pourcentage, pour la fiche
+const mmTexte = v => String(Math.round(v)), mediane = v => { v = [...v].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+/** Mediane des mesures sur carreaux ; les profils ne servent qu'a defaut de face */
+function mesuree(cote) { const m = [...photos.values()].filter(p => p.r?.taille), f = m.filter(p => p.face !== "profil"), v = (f.length ? f : cote === "hauteur" ? m : []).map(p => p.r.taille[cote]); return v.length ? mediane(v) : null; }
+/** Remplit la hauteur tant que l'utilisateur ne l'a pas saisie lui-meme */
+function mesureAuto() { const t = $("taille"), v = mesuree("hauteur"); if (t.value && !t.dataset.auto) return; t.value = v ? mmTexte(v) : ""; if (v) t.dataset.auto = 1; else delete t.dataset.auto; $("tailleAuto").hidden = !v; }
+$("taille").addEventListener("input", () => { delete $("taille").dataset.auto; $("tailleAuto").hidden = true; });
 const classe = mm => mm < 10 ? "xs" : mm < 30 ? "s" : mm < 60 ? "m" : "l";
 function resultat() {
   const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null;
@@ -99,7 +105,7 @@ function ouvrir(sp) {
     el("h3", {texte: "Critères clés"}), liste(sp.crit), el("h3", {texte: "À ne pas confondre"}), liste(sp.conf), el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", texte: "Créer une fiche avec cette espèce", onclick: () => nouvelleFiche(sp.nom)}))); $("dlg").showModal();
 }
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
-function effacer() { form.reset(); for (const k of CLES) form.querySelector(`input[name="${k}"][value=""]`).checked = true; resultat(); }
+function effacer() { form.reset(); delete $("taille").dataset.auto; mesureAuto(); for (const k of CLES) form.querySelector(`input[name="${k}"][value=""]`).checked = true; resultat(); }
 form.addEventListener("input", resultat); form.addEventListener("submit", e => e.preventDefault()); $("effacer").onclick = effacer;
 
 // ---- Fiche de la dent : tout est prerempli, puis corrige par l'utilisateur
@@ -109,7 +115,7 @@ function nouvelleFiche(nom) {
   const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
   if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
   const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
-  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
+  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: mesuree("largeur") && !$("cassee").checked ? mmTexte(mesuree("largeur")) : "", etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
     aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : ""});
 }
 
