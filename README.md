@@ -1,5 +1,7 @@
 # Identifier une dent de requin fossile
 
+**Ouvrir l'application : https://tterraz.github.io/dents_requin/**
+
 Application web qui aide à déterminer les dents de requins du Miocène des Landes à partir de photos. Elle s'installe sur un téléphone ou un ordinateur, puis fonctionne **sans réseau** ; les photos ne quittent pas l'appareil.
 
 - **Photos** : la dent est détourée, redressée, puis ses denticules et ses stries sont cherchés. Dans la paume ou entre les doigts, on trace un cadre autour d'elle.
@@ -11,7 +13,7 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, prises dans des musées que le modèle n'avait jamais vus : bon groupe de genres en premier dans 54 % des cas, parmi les trois premiers dans 77 %, sans répondre aux questions sur la forme.
 
 ## Installation
-Ouvrir la page avec du réseau, toucher « Installer pour le terrain » (89 Mo, une seule fois), puis « Ajouter à l'écran d'accueil » dans le menu du navigateur. Le mode d'emploi complet est dans l'application (bouton « Aide »).
+Ouvrir [la page](https://tterraz.github.io/dents_requin/) avec du réseau, toucher « Installer pour le terrain » (89 Mo, une seule fois), puis « Ajouter à l'écran d'accueil » dans le menu du navigateur. Le mode d'emploi complet est dans l'application (bouton « Aide »).
 
 ## Développement
 Pas de construction : `python3 -m http.server 8000`, puis http://localhost:8000. À chaque livraison, changer `VERSION` dans `sw.js`. Les essais de `tests/` demandent Node, Firefox et des photos qui ne sont pas publiées.
