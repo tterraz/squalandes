@@ -155,3 +155,11 @@ body.lecture>*:not(#impression){display:none}
 #dexGrille h3{margin:20px 0 8px}
 .faite{opacity:.65}.trouvailles .ligne{cursor:default}
 .btn.mini{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;font-size:14px}.btn.mini img{width:32px;height:44px;object-fit:contain}
+/* Bords de la couronne mis a plat */
+.photo{min-width:0}.bords[hidden]{display:none}.bords{display:flex;flex-direction:column;gap:6px;min-width:0}
+.defile{overflow-x:auto;border-radius:4px;background:var(--soft)}.defile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.photo .defile canvas{display:block;width:auto;height:72px;max-width:none;object-fit:fill;border-radius:0}
+#saisiePhotos:empty{display:none}
+/* Photos de musees */
+.refs{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.refs figure{flex:1 1 200px;min-width:0;margin:0}.refs img{display:block;width:100%;height:230px;object-fit:contain;background:var(--soft);border-radius:6px}
+.refs figcaption{margin-top:4px;font-size:13px;overflow-wrap:anywhere}.refs a{display:block;font-size:12px;color:var(--muted)}

@@ -5,6 +5,7 @@ import {brancher, statut} from "./dex.js";
 import {brancher as brancherTrouvailles, texteGps} from "./trouvailles.js";
 import {DRAW, SP} from "./fiches.js";
 import {TAXONS} from "./donnees.js";
+import {REFERENCES} from "./references.js";
 import {notes, parGenre} from "./fusion.js";
 import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
 const form = $("filtres"), COTE = 3200;
@@ -13,41 +14,55 @@ const LBL = {forme: {aiguille: "en aiguille", triangle: "triangulaire", lame: "o
   den: {aucun: "sans denticules", une: "1 paire de denticules", plusieurs: "2+ paires"}, ling: {lisse: "face linguale lisse", striee: "face linguale striée"}};
 
 // ---- Photos
-let fil = null, numero = 0; const photos = new Map();
-const travailleur = () => { if (!fil) { fil = new Worker("js/travailleur.js", {type: "module"}); fil.onmessage = e => recevoir(e.data); fil.onerror = e => { for (const p of photos.values()) if (p.enCours) dire(p, "Le calcul n'a pas pu démarrer. " + (e.message || ""), true); for (const [, non] of attentes.values()) non(new Error("calcul impossible")); attentes.clear(); }; } return fil; };
+let fil = null, numero = 0, relances = 0, garde = 0; const photos = new Map(), DEMARRAGE = 10000;
+function travailleur() {
+  if (fil) return fil; fil = new Worker("js/travailleur.js" + (relances < 2 ? "" : "?fils=1"), {type: "module"});
+  fil.onmessage = ({data: m}) => { if (m.demarre) garde = relances < 2 ? setTimeout(relancer, DEMARRAGE) : 0; else if (m.pret) clearTimeout(garde); else recevoir(m); };
+  fil.onerror = e => { for (const p of photos.values()) if (p.enCours) dire(p, "Le calcul n'a pas pu démarrer. " + (e.message || ""), true); for (const a of attentes.values()) a.non(new Error("calcul impossible")); attentes.clear(); }; return fil;
+}
+/** Le calcul ne demarre pas : nouveau fil de calcul (un seul coeur au troisieme essai), et tout ce qui attendait est renvoye */
+function relancer() { fil.terminate(); fil = null; relances++; for (const p of photos.values()) if (p.enCours) analyser(p, p.cadre); for (const a of attentes.values()) a.envoyer(); }
 async function pixels(fichier, cote = COTE) {
   const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, cote / Math.max(b.width, b.height)), c = document.createElement("canvas");
   c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d", {willReadFrequently: true}); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
 }
-function dire(p, texte, erreur) { p.etat.textContent = texte; p.etat.classList.toggle("err", !!erreur); if (erreur) p.enCours = false; p.barre.hidden = !p.enCours; }
+function dire(p, texte, erreur) { p.etat.textContent = texte; p.etat.classList.toggle("err", !!erreur); if (erreur) p.enCours = false; p.barre.hidden = !p.enCours; avertir(); }
 async function analyser(p, cadre) {
-  p.enCours = true; p.r = null; p.avis.textContent = ""; p.barre.value = 0; resultat(); dire(p, "En attente…");
+  const tour = p.tour = (p.tour || 0) + 1; p.cadre = cadre; p.enCours = true; p.r = null; montrerBords(p); p.avis.textContent = ""; p.barre.value = 0; resultat(); dire(p, "En attente…");
   try {
     const c = await pixels(p.fichier), d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+    if (p.tour !== tour) return;                       // relance entre-temps
     if (!cadre) { p.toile.width = Math.round(c.width * 440 / c.height); p.toile.height = 440; p.toile.getContext("2d").drawImage(c, 0, 0, p.toile.width, 440); }
     travailleur().postMessage({id: p.id, l: c.width, h: c.height, d: d.data.buffer, cadre: cadre && cadre.map((v, i) => v * (i % 2 ? c.height : c.width))}, [d.data.buffer]);
   } catch (e) { dire(p, "Photo illisible : " + e.message, true); }
 }
 function ajouter(fichier, face = "inconnue") {
-  const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"})};
-  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
-  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
+  const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"}), bords: el("div", {class: "bords", hidden: ""})};
+  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; montrerBords(p); mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
+  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, p.bords, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
     el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); mesureAuto(); resultat(); }})));
   photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
 }
 function recevoir(m) {
-  if (attentes.has(m.id)) { const [ok, non] = attentes.get(m.id); attentes.delete(m.id); return m.erreur ? non(new Error(m.erreur)) : ok(m.alertes); }
+  if (attentes.has(m.id)) { const a = attentes.get(m.id); attentes.delete(m.id); return m.erreur ? a.non(new Error(m.erreur)) : a.ok(m.alertes); }
   const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
   p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
   x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
   const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}${m.taille ? `, ${mmTexte(m.taille.hauteur)} mm de haut` : ""}`); mesureAuto();
-  p.avis.textContent = m.alertes.join(" "); p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; resultat();
+  p.avis.textContent = m.alertes.join(" "); p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; montrerBords(p); resultat();
+}
+/** Bords de la couronne mis a plat, pour repondre a « Bords tranchants » ; rien sur un profil. N'entre pas dans le classement */
+function montrerBords(p) {
+  const b = p.r?.bords, z = p.bords; z.hidden = !b || p.face === "profil"; if (z.hidden) return z.replaceChildren(); const floue = p.r.alertes.some(t => t.includes("floue")), n = floue ? null : b.note;
+  z.replaceChildren(el("p", {}, el("strong", {texte: "Crénelures " + (n === null ? `: ${floue ? "photo trop floue" : "dent trop petite sur la photo"} pour juger` : n > 1.1 ? "probables" : n > 0 ? "possibles" : "non visibles")}), n === null ? "" : ", à vérifier ci-dessous"),
+    ...b.vues.map((v, i) => { const c = el("canvas", {width: v.l, height: v.h, role: "img", "aria-label": `Bord ${i ? "droit" : "gauche"} mis à plat, pointe à gauche`}); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.d), v.l, v.h), 0, 0); return el("div", {class: "defile", tabindex: "0"}, c); }),
+    el("p", {class: "aide", texte: "Bords gauche et droit mis à plat, de la pointe à la base. Faites glisser."}));
 }
 /** Controle rapide d'une photo de trouvaille : promesse de la liste des alertes */
 const attentes = new Map();
 async function controler(fichier) {
-  const c = await pixels(fichier, 1600), d = c.getContext("2d").getImageData(0, 0, c.width, c.height), id = "controle" + ++numero;
-  return new Promise((ok, non) => { attentes.set(id, [ok, non]); travailleur().postMessage({id, controle: true, l: c.width, h: c.height, d: d.data.buffer}, [d.data.buffer]); });
+  const c = await pixels(fichier, 1600), id = "controle" + ++numero;
+  return new Promise((ok, non) => { const envoyer = () => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height); travailleur().postMessage({id, controle: true, l: c.width, h: c.height, d: d.data.buffer}, [d.data.buffer]); }; attentes.set(id, {ok, non, envoyer}); envoyer(); });
 }
 /** Charge une trouvaille : ses photos remplacent celles de la page */
 let trouvaille = null;
@@ -112,10 +127,16 @@ function carte(sp) {
   return el("button", {type: "button", class: "card", onclick: () => ouvrir(sp)}, dessin, el("span", {class: "nm", texte: sp.nom}), el("span", {class: "cm", texte: sp.com}),
     el("span", {class: "tags"}, el("span", {class: "tag", texte: sp.taille_txt})));
 }
+/** Photos de musees : nom d'origine, epoque et credit sous chacune ; rien pour les especes sans photo libre */
+function references(sp) {
+  const v = REFERENCES[sp.id] || []; if (!v.length) return el("p", {class: "aide", texte: "Pas de photo de musée libre de droits pour cette espèce."});
+  return el("div", {class: "refs"}, ...v.map(r => el("figure", {}, el("img", {src: "references/" + r.f, width: r.l, height: r.h, alt: `${r.lot ? "Dents" : "Dent"} de musée : ${r.nom}`, loading: "lazy"}),
+    el("figcaption", {}, el("em", {texte: r.nom}), r.epoque ? ", " + r.epoque : "", el("a", {href: r.url, target: "_blank", rel: "noopener", texte: `${r.auteur} (${r.musee}), ${r.licence}, ${r.lot ? "recadrée" : "détourée"}`})))));
+}
 function ouvrir(sp) {
   const ligne = (a, b) => el("tr", {}, el("th", {scope: "row", texte: a}), el("td", {texte: b})), liste = v => el("ul", {}, ...v.map(t => el("li", {texte: t}))), dessin = el("div", {class: "dessin"});
   dessin.innerHTML = DRAW(sp); dessin.append(el("p", {texte: "Dessin schématique, pas à l'échelle"})); const car = ["forme", "bords", "den", "ling"].flatMap(k => sp[k].map(v => LBL[k][v]).filter(Boolean));
-  $("fiche").replaceChildren(el("div", {class: "top"}, el("div", {}, el("h2", {id: "dlgTitle", texte: sp.nom}), el("p", {class: "cm", texte: sp.com})), el("button", {type: "button", class: "btn close", texte: "Fermer", onclick: () => $("dlg").close()})), dessin, statut(sp),
+  $("fiche").replaceChildren(el("div", {class: "top"}, el("div", {}, el("h2", {id: "dlgTitle", texte: sp.nom}), el("p", {class: "cm", texte: sp.com})), el("button", {type: "button", class: "btn close", texte: "Fermer", onclick: () => $("dlg").close()})), dessin, el("h3", {texte: "Photos de musées"}), references(sp), statut(sp),
     el("table", {}, el("tbody", {}, ligne("Taille", sp.taille_txt), ligne("En France", sp.ou), car.length && ligne("Caractères", car.join(" · ")))),
     el("h3", {texte: "Critères clés"}), liste(sp.crit), el("h3", {texte: "À ne pas confondre"}), liste(sp.conf), el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", texte: "Créer une fiche avec cette espèce", onclick: () => nouvelleFiche(sp.nom)}))); $("dlg").showModal();
 }
@@ -131,9 +152,20 @@ async function nouvelleFiche(nom) {
   const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
   if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
   const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
+  enSaisie = new Set(faits); avertir();
   saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: mesuree("largeur") && !$("cassee").checked ? mmTexte(mesuree("largeur")) : "", etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
     aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : "", ...origine, ...(t?.date && {date: t.date})});
 }
+
+/** Previent, dans la saisie d'une fiche nouvelle, des photos qui n'y sont pas : analyse en cours, en echec, ou finie depuis */
+let enSaisie = null;
+function avertir() {
+  const z = $("saisiePhotos"); if (!enSaisie) return z.replaceChildren();
+  const P = [...photos.values()].filter(p => !enSaisie.has(p)), n = (v, un, des) => v.length && `${v.length} photo${v.length > 1 ? "s" : ""} ${v.length > 1 ? des : un}`, cours = P.filter(p => p.enCours), finies = P.filter(p => p.r), echec = P.filter(p => !p.enCours && !p.r);
+  const t = [n(cours, "est encore en cours d'analyse", "sont encore en cours d'analyse"), n(finies, "vient d'être analysée", "viennent d'être analysées"), n(echec, "n'a pas pu être analysée (encadrez la dent sur la photo)", "n'ont pas pu être analysées (encadrez la dent sur ces photos)")].filter(Boolean);
+  z.replaceChildren(...(t.length ? [el("strong", {texte: t.join(", ") + "."}), ` ${P.length > 1 ? "Elles ne seront" : "Elle ne sera"} pas dans la fiche : pour ${P.length > 1 ? "les y" : "l'y"} mettre, annulez${cours.length ? ", attendez la fin de l'analyse" : ""} et recréez la fiche.`] : []));
+}
+$("dlgSaisie").addEventListener("close", () => { enSaisie = null; avertir(); });
 
 // ---- Installation hors connexion
 let telechargement = false;

@@ -9,7 +9,7 @@ const serrer = (im, x, y, k) => { const b = boite(masqueAlpha(im)); return Objec
 
 export class Reseaux {
   constructor(ort, charger) { this.ort = ort; this.charger = charger; this.s = {}; this.suivi = () => {}; }
-  async session(nom) { return this.s[nom] ??= this.ort.InferenceSession.create(await this.charger(nom), {executionProviders: ["wasm"]}); }
+  async session(nom, octets) { return this.s[nom] ??= await this.ort.InferenceSession.create(octets ?? await this.charger(nom), {executionProviders: ["wasm"]}); }
   async lancer(nom, entrees) { const s = await this.session(nom); if (Array.isArray(entrees)) entrees = {[s.inputNames[0]]: entrees[0]}; this.suivi(); const r = await s.run(entrees); this.suivi(); return r[s.outputNames[0]]; }
   tenseur(d, dims) { return new this.ort.Tensor("float32", d, dims); }
 

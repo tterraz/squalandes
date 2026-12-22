@@ -4,6 +4,7 @@ import {rappeler} from "./sauvegarde.js";
 import {FICHES} from "./base.js";
 import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
 import {SP} from "./fiches.js";
+import {imageFiche, partager} from "./partage.js";
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
 const VUES = {labiale: "Face labiale", profil: "Profil", linguale: "Face linguale", inconnue: "Vue de la dent"};
@@ -80,10 +81,15 @@ function ajuster(a) {
 const echelle = () => { const a = document.querySelector("#impression .a4"); if (a) a.style.zoom = Math.min(1, (innerWidth - 16) / 794); };
 export async function montrer(f) {
   const a = page(f), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});
-  z.replaceChildren(el("div", {class: "rang outils"}, b("Imprimer ou enregistrer en PDF", () => print(), true), b("Modifier", () => { fermer(); saisir(f); }), b("Supprimer", async () => { if (confirm("Supprimer cette fiche ?")) { await oter(f.id); fermer(); compter(); } }), b("Fermer", fermer)), avis, a);
+  // l'image est prete avant l'appui : le menu de partage ne s'ouvre que juste apres un geste
+  let image = null; const partage = b("Partager", async () => {
+    partage.disabled = true; try { image ??= imageFiche(a); avis.textContent = await partager(await image, nomFichier(f), document.title); } catch (e) { image = null; avis.textContent = "Partage impossible : " + e.message; } finally { partage.disabled = false; }
+  }, true);
+  z.replaceChildren(el("div", {class: "rang outils"}, b("Imprimer ou enregistrer en PDF", () => print(), true), partage, b("Modifier", () => { fermer(); saisir(f); }), b("Supprimer", async () => { if (confirm("Supprimer cette fiche ?")) { await oter(f.id); fermer(); compter(); } }), b("Fermer", fermer)), avis, a);
   for (const d of document.querySelectorAll("dialog[open]")) d.close(); z.hidden = false; document.body.classList.add("lecture"); scrollTo(0, 0); await Promise.all([...a.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
-  document.title = ["Fiche", f.espece, f.date].filter(Boolean).join(" "); if (!ajuster(a)) avis.textContent = "Le texte dépasse la page : raccourcissez les observations ou les remarques."; echelle();
+  document.title = ["Fiche", f.espece, f.date].filter(Boolean).join(" "); if (!ajuster(a)) avis.textContent = "Le texte dépasse la page : raccourcissez les observations ou les remarques."; echelle(); image = imageFiche(a); image.catch(() => { image = null; });
 }
+const nomFichier = f => ["fiche", f.cf && "cf", f.espece, f.date].filter(Boolean).join(" ").normalize("NFD").replace(/[^A-Za-z0-9-]+/g, "_").replace(/_+$/, "") + ".jpg";
 const TITRE = document.title; function fermer() { $("impression").hidden = true; $("impression").textContent = ""; document.body.classList.remove("lecture"); document.title = TITRE; }
 addEventListener("resize", echelle);
 

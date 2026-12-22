@@ -52,7 +52,7 @@
       </div>
     </fieldset>
     <fieldset>
-      <legend>Bords tranchants<span>À regarder à la loupe, en lumière rasante</span></legend>
+      <legend>Bords tranchants<span>À regarder à la loupe, en lumière rasante, ou mis à plat sous vos photos</span></legend>
       <div class="opts">
         <label><input type="radio" name="bords" value=""><span>Je ne sais pas</span></label>
         <label><input type="radio" name="bords" value="lisse"><span>Lisses</span></label>
@@ -103,11 +103,13 @@
   <h3>Prendre les photos</h3>
   <ul><li>Une seule dent par photo, nette, prise bien au-dessus, sur un fond uni et mat.</li><li>Une photo de la face linguale (bombée) et une de la face labiale (plate). Le profil est facultatif.</li><li>Une lumière rasante fait ressortir les stries et les crénelures.</li><li>Dent dans la paume, entre les doigts ou parmi d'autres : touchez « Encadrer » et tracez un cadre au plus près.</li><li>Indiquez la face sous chaque photo : les stries comptent surtout sur la face linguale.</li></ul>
   <h3>Répondre aux questions</h3>
-  <ul><li>La forme et les bords aident le plus. Dans le doute, laissez « Je ne sais pas ».</li><li>Mesurez la hauteur à la règle, de la pointe au bas de la racine.</li><li>Sur une feuille à carreaux de 5 mm, elle se remplit seule. Laissez des carreaux visibles tout autour de la dent et photographiez de haut, à 25 cm environ, en zoomant : de trop près, la dent paraît plus grande. Corrigez la valeur si besoin.</li><li>Cochez « Base ou racine cassée » si les denticules ont pu disparaître.</li></ul>
+  <ul><li>La forme et les bords aident le plus. Dans le doute, laissez « Je ne sais pas ».</li><li>Sous chaque photo de face, les deux bords de la couronne sont mis à plat et agrandis : faites-les glisser pour chercher des crénelures. L'avis affiché (« probables », « possibles », « non visibles ») peut se tromper et ne compte pas dans le résultat : c'est votre réponse à « Bords tranchants » qui compte.</li><li>Mesurez la hauteur à la règle, de la pointe au bas de la racine.</li><li>Sur une feuille à carreaux de 5 mm, elle se remplit seule. Laissez des carreaux visibles tout autour de la dent et photographiez de haut, à 25 cm environ, en zoomant : de trop près, la dent paraît plus grande. Corrigez la valeur si besoin.</li><li>Cochez « Base ou racine cassée » si les denticules ont pu disparaître.</li></ul>
   <h3>Lire le résultat</h3>
   <ul><li>Vérifiez d'abord que le détourage et les denticules entourés sont justes. Sinon, encadrez la dent.</li><li>Le genre est plus sûr que l'espèce. Son pourcentage est la somme de ceux de ses espèces.</li><li>Les pourcentages comparent les 17 espèces ou groupes de la liste : une dent d'une autre espèce recevra quand même des candidats.</li><li>Sur des photos de musées inconnus du modèle, le bon groupe de genres est premier environ une fois sur deux, et parmi les trois premiers trois fois sur quatre. Vos réponses améliorent ce résultat.</li></ul>
+  <h3>Comparer aux photos de musées</h3>
+  <p>Touchez une espèce : sous le dessin, des dents de musées, avec le nom et l'époque donnés par le musée. Certaines sont plus anciennes ou plus récentes que le Miocène. Trois espèces n'ont que le dessin, faute de photo libre.</p>
   <h3>Créer une fiche</h3>
-  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
+  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>« Partager » envoie la page en image par une autre application (message, courriel…). Le lieu de récolte et la date y figurent, jamais la position GPS. Si le navigateur ne sait pas partager, l'image est enregistrée dans les téléchargements.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
   <h3>Sur le terrain : « Trouvaille »</h3>
   <ul><li>Prenez une photo de chaque face, puis « Enregistrer la trouvaille ». Le lieu et la date sont déjà remplis.</li><li>Un contrôle signale une photo floue, sombre ou mal cadrée tant que la dent est en main. Il ne bloque jamais l'enregistrement.</li><li>La position GPS n'est notée que si vous cochez la case. Elle reste sur l'appareil et dans la sauvegarde, jamais sur la fiche imprimée.</li><li>Plus tard, « À analyser » puis « Analyser » : la fiche reprend le lieu, la date, la position et la note.</li></ul>
   <h3>Squalodex</h3>
@@ -127,6 +129,7 @@
 <dialog id="dlgSaisie" aria-labelledby="tSaisie"><form class="fiche saisie" id="saisie">
   <h2 id="tSaisie">Fiche de la dent</h2>
   <p class="aide" id="saisieVues"></p>
+  <p class="avis large" id="saisiePhotos" role="status"></p>
   <label>Espèce<select name="espece"></select></label>
   <label class="case"><input type="checkbox" name="cf"> À confirmer (« cf. » devant le nom)</label>
   <label>Auteur de l'espèce<input name="auteur" maxlength="60"></label>

@@ -7,8 +7,10 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 - **Photos** : la dent est détourée, redressée, puis ses denticules et ses stries sont cherchés. Dans la paume ou entre les doigts, on trace un cadre autour d'elle.
 - **Trouvaille** : mode terrain, photos, lieu, date et position GPS (facultative) enregistrés en quelques secondes, analyse plus tard. Alerte si la photo est floue, sombre ou mal cadrée.
 - **Taille** : mesurée automatiquement si la dent est posée sur une feuille à carreaux de 5 mm.
+- **Bords** : les deux bords de la couronne mis à plat et agrandis, pour chercher des crénelures.
 - **Résultat** : trois genres et trois espèces avec leur pourcentage, ou « Incertain ».
-- **Fiches** : une page A4 par dent, à imprimer ou à enregistrer en PDF.
+- **Fiches** : une page A4 par dent, à imprimer, à enregistrer en PDF ou à partager en image.
+- **Photos de musées** : 14 des 17 espèces ou groupes, photos libres (CC0, CC BY).
 - **Sauvegarde** : toutes les fiches et le Squalodex dans un fichier, à recharger sur le même appareil ou sur un autre.
 - **Squalodex** : avancement des trouvailles, sur 17 espèces ou groupes (liste provisoire).
 

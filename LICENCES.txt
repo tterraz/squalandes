@@ -3,5 +3,29 @@ Composants de tiers livres avec l'application
 - DINOv2 small (modeles/model_quantized.onnx) : Apache 2.0, Meta Platforms. https://huggingface.co/facebook/dinov2-small
 - U2-Net, version u2netp (modeles/u2netp.onnx) : Apache 2.0. https://github.com/xuebinqin/U-2-Net
 - MobileSAM (modeles/mobile_sam_image_encoder.onnx, sam_mask_decoder_single.onnx) : Apache 2.0. https://github.com/ChaoningZhang/MobileSAM
-Classeur (js/donnees.js) appris sur des photos de collections publiees par GBIF, dont environ 30 % en CC BY-NC ; aucune de ces photos n'est livree.
+Classeur (js/donnees.js) appris sur des photos de collections publiees par GBIF, dont environ 30 % en CC BY-NC ; ces photos ne sont pas livrees, sauf celles de references/ ci-dessous, toutes en CC0 ou CC BY.
+Photos de references/ : detourees ou recadrees, et reduites. CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/ ; CC0 : https://creativecommons.org/publicdomain/zero/1.0/
+  araloselachus_1.jpg : Lamna cuspidata (Agassiz, 1843), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039413040
+  taurus_1.jpg : Odontaspis taurus (Rafinesque, 1810), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039398385
+  odontaspis_1.jpg : Odontaspis Agassiz, 1838, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039388086
+  odontaspis_2.jpg : Odontaspis Agassiz, 1838, National Museum of Natural History Luxembourg (MNHNL), CC BY 4.0, https://www.gbif.org/occurrence/1891363726
+  isurus_1.jpg : Isurus desori Sismonda, 1849, Michael Brett-Surman (USNM), CC0, https://www.gbif.org/occurrence/1317042076
+  hastalis_1.jpg : Isurus hastalis (Agassiz, 1838), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039447771
+  hastalis_2.jpg : Isurus hastalis (Agassiz, 1838), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039421077
+  megalodon_1.jpg : Carcharocles megalodon (Agassiz, 1835), Michael Brett-Surman (USNM), CC0, https://www.gbif.org/occurrence/1316566921
+  megalodon_2.jpg : Carcharodon megalodon (Agassiz, 1835), University of California Museum of Paleontology (UCMP), CC BY 4.0, https://www.gbif.org/occurrence/1061205259
+  chubutensis_1.jpg : Carcharodon subauriculatus (Agassiz, 1839), Michael Brett-Surman (USNM), CC0, https://www.gbif.org/occurrence/1316685828
+  chubutensis_2.jpg : Carcharodon subauriculatus (Agassiz, 1839), Robert Purdy (USNM), CC0, https://www.gbif.org/occurrence/1316706580
+  hemipristis_1.jpg : Hemipristis serra Agassiz, 1843, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039398311
+  hemipristis_2.jpg : Hemipristis serra Agassiz, 1843, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039434686
+  galeocerdo_1.jpg : Galeocerdo aduncus (Agassiz, 1835), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039449575
+  carcharhinus_1.jpg : Carcharhinus Blainville, 1816, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039448621
+  carcharhinus_2.jpg : Carcharhinus frequens (Dames, 1883), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039422260
+  alopias_1.jpg : Alopias Rafinesque, 1810, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039407577
+  alopias_2.jpg : Alopias Rafinesque, 1810, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039425390
+  hexanchides_1.jpg : Notorynchus primigenius (Agassiz, 1835), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039420497
+  hexanchides_2.jpg : Hexanchus Rafinesque, 1810, University of California Museum of Paleontology (UCMP), CC BY 4.0, https://www.gbif.org/occurrence/787108318
+  squatina_1.jpg : Squatina lerichei Jordan & Beal, 1910, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039388033
+  raies_1.jpg : Myliobatis Cuvier, 1816, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039452483
+  raies_2.jpg : Myliobatis Cuvier, 1816, The Trustees of the Natural History Museum, London (NHMUK), CC BY 4.0, https://www.gbif.org/occurrence/3327542389
 Textes des licences : licences/Apache-2.0.txt, licences/MIT-onnxruntime.txt. Code de l'application : GPL 3 ou ulterieure (LICENSE).
