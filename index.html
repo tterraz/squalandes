@@ -27,7 +27,6 @@
       <button type="button" class="btn fort" id="ajouter">Ajouter des photos</button>
       <button type="button" class="btn fort" id="nouvelleTrouvaille">Trouvaille</button>
       <button type="button" class="btn" id="trouvailles" hidden></button>
-      <button type="button" class="btn" id="nouvelle">Nouvelle dent</button>
       <button type="button" class="btn" id="aide">Aide</button>
       <button type="button" class="btn" id="dex">Squalodex</button>
       <button type="button" class="btn" id="mesFiches">Mes fiches</button>
@@ -35,6 +34,7 @@
     </div>
     <p class="aide" id="trouvailleEtat" role="status"></p>
     <div class="photos" id="photos"></div>
+    <button type="button" class="btn vider" id="nouvelle" hidden>↺ Tout effacer</button>
   </section>
   <section style="flex:1 1 300px;min-width:0;max-width:100%" aria-labelledby="tObs">
     <h2 class="t" id="tObs">2. Observations</h2>
@@ -109,7 +109,7 @@
   <h3>Comparer aux photos de musées</h3>
   <p>Touchez une espèce : sous le dessin, des dents de musées, avec le nom et l'époque donnés par le musée. Certaines sont plus anciennes ou plus récentes que le Miocène. Trois espèces n'ont que le dessin, faute de photo libre.</p>
   <h3>Créer une fiche</h3>
-  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>« Partager » envoie la page en image par une autre application (message, courriel…). Le lieu de récolte et la date y figurent, jamais la position GPS. Si le navigateur ne sait pas partager, l'image est enregistrée dans les téléchargements.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
+  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>Pour changer les photos d'une fiche : « Mes fiches », la fiche, puis « Modifier ». Chacune des trois faces peut être ajoutée, changée ou retirée. La nouvelle photo est détourée et redressée automatiquement ; le curseur corrige l'angle si besoin.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>« Partager » envoie la page en image par une autre application (message, courriel…). Le lieu de récolte et la date y figurent, jamais la position GPS. Si le navigateur ne sait pas partager, l'image est enregistrée dans les téléchargements.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
   <h3>Sur le terrain : « Trouvaille »</h3>
   <ul><li>Prenez une photo de chaque face, puis « Enregistrer la trouvaille ». Le lieu et la date sont déjà remplis.</li><li>Un contrôle signale une photo floue, sombre ou mal cadrée tant que la dent est en main. Il ne bloque jamais l'enregistrement.</li><li>La position GPS n'est notée que si vous cochez la case. Elle reste sur l'appareil et dans la sauvegarde, jamais sur la fiche imprimée.</li><li>Plus tard, « À analyser » puis « Analyser » : la fiche reprend le lieu, la date, la position et la note.</li></ul>
   <h3>Squalodex</h3>
@@ -130,6 +130,8 @@
   <h2 id="tSaisie">Fiche de la dent</h2>
   <p class="aide" id="saisieVues"></p>
   <p class="avis large" id="saisiePhotos" role="status"></p>
+  <div class="photos large" id="vuesFiche"></div>
+  <input type="file" id="vueFichier" accept="image/*" hidden>
   <label>Espèce<select name="espece"></select></label>
   <label class="case"><input type="checkbox" name="cf"> À confirmer (« cf. » devant le nom)</label>
   <label>Auteur de l'espèce<input name="auteur" maxlength="60"></label>
@@ -147,6 +149,7 @@
   <label class="large">Observé sur cette dent, une ligne par caractère<textarea name="observe" rows="5" maxlength="600"></textarea></label>
   <label class="large">Remarques<textarea name="remarques" rows="3" maxlength="500"></textarea></label>
   <label class="large">Photo de terrain, facultative<input type="file" name="terrain" accept="image/*"></label>
+  <div class="rang large" id="terrainActuel" hidden><img alt="Photo de terrain actuelle"><button type="button" class="btn" id="terrainOter">Retirer la photo de terrain</button></div>
   <p class="err large" id="saisieErr" role="alert"></p>
   <div class="rang large"><button class="btn fort" id="saisieOk">Enregistrer la fiche</button><button type="button" class="btn" id="saisieNon">Annuler</button></div>
 </form></dialog>

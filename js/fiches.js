@@ -77,10 +77,11 @@ export const DRAW = (function(){
   }
   function profile(d,px,by){
     var h=d.h, t=Math.max(9,Math.min(22,d.w*(d.thick||0.32))), s=d.sig||0, b=d.bend||0;
-    var tip=[px+s*7-b*4, by-h];
+    // racine renflee a gauche (face linguale) : la couronne penche du meme cote, face labiale bombee
+    var tip=[px-s*13-b*5, by-h];
     var dd="M"+f(px+t/2)+" "+by+
-      " C"+f(px+t/2-1)+" "+f(by-h*0.35)+" "+f(px-s*9-b*6)+" "+f(by-h*0.62)+" "+f(tip[0])+" "+f(tip[1])+
-      " C"+f(px-s*11-b*8-t*0.25)+" "+f(by-h*0.55)+" "+f(px-t/2-2)+" "+f(by-h*0.22)+" "+f(px-t/2)+" "+by+" Z";
+      " C"+f(px+t/2+s)+" "+f(by-h*0.35)+" "+f(px+t/2-s*3-b*2)+" "+f(by-h*0.68)+" "+f(tip[0])+" "+f(tip[1])+
+      " C"+f(tip[0]+t*0.1+s*2)+" "+f(by-h*0.72)+" "+f(px-t*0.12)+" "+f(by-h*0.3)+" "+f(px-t/2)+" "+by+" Z";
     var pr=d.root==="plat"?0.3:(d.root==="massif"?1.3:1), dep=d.root==="plat"?14:34;
     var r="M"+f(px+t/2)+" "+by+" L"+f(px+t/2+1)+" "+f(by+dep)+" Q"+f(px)+" "+f(by+dep+6)+" "+f(px-t/2-9*pr)+" "+f(by+dep*0.6)+
       " Q"+f(px-t/2-13*pr)+" "+f(by+6)+" "+f(px-t/2)+" "+by+" Z";
@@ -243,7 +244,7 @@ export const SP = [
   ou:"Oligocène et Miocène (à l'Éocène, formes voisines : Galeocerdo latidens, Physogaleus).", taille_txt:"1 à 2,5 cm"},
  {id:"carcharhinus", nom:"Carcharhinus sp.", com:"Requin gris, requin-bouledogue", forme:["triangle","aiguille"], bords:["fin","lisse"], den:["aucun"], ling:["lisse"], taille:["s"],
   crit:["Supérieures : triangle large, finement crénelé","Inférieures : pointe étroite, souvent lisse","Racine basse, sillon central"],
-  conf:["Galeocerdo : encoche marquée","Carcharodon : plus grand et plus épais"],
+  conf:["Negaprion (requin citron) : dents du bas presque identiques, présence dans les Landes non confirmée","Galeocerdo : encoche marquée","Carcharodon : plus grand et plus épais"],
   ou:"Miocène et Pliocène.", taille_txt:"1 à 2,5 cm"},
  {id:"alopias", nom:"Alopias sp.", com:"Requin-renard", forme:["triangle","lame"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["xs","s"],
   crit:["Petite dent triangulaire, souvent inclinée","Bords lisses","Racine à échancrure profonde"],

@@ -5,6 +5,7 @@ import {FICHES} from "./base.js";
 import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
 import {SP} from "./fiches.js";
 import {imageFiche, partager} from "./partage.js";
+import {lire as lireVues, poser, vider} from "./retouche.js";
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
 const VUES = {labiale: "Face labiale", profil: "Profil", linguale: "Face linguale", inconnue: "Vue de la dent"};
@@ -45,13 +46,15 @@ S.espece.onchange = () => { S.auteur.value = AUTEUR[S.espece.value] || ""; };
 /** Ouvre la saisie ; `f` : valeurs de depart (fiche nouvelle ou enregistree) */
 export function saisir(f) {
   courante = {auteur: AUTEUR[f.espece] || "", ...f}; Object.assign(courante, "gisement" in f ? lieu(f) : dernier()); for (const k of CHAMPS) S[k].value = courante[k] ?? ""; S.cf.checked = !!courante.cf; S.terrain.value = ""; $("saisieErr").textContent = "";
-  $("saisieVues").textContent = courante.vues.length ? `${courante.vues.length} photo${courante.vues.length > 1 ? "s détourées" : " détourée"} dans la fiche.` : "Aucune photo : la fiche n'aura que le texte."; $("dlgSaisie").showModal(); proposer(S, $("lieux"));
+  poser(courante.vues); montrerTerrain(); $("dlgSaisie").showModal(); proposer(S, $("lieux"));
 }
+function montrerTerrain() { const z = $("terrainActuel"); z.hidden = !courante.terrain; if (courante.terrain) z.querySelector("img").src = courante.terrain; }
+$("terrainOter").onclick = () => { delete courante.terrain; montrerTerrain(); }; $("dlgSaisie").addEventListener("close", vider);
 nommer(S.departement); $("saisieNon").onclick = () => $("dlgSaisie").close();
 S.onsubmit = async e => {
   e.preventDefault(); $("saisieOk").disabled = true;
   try {
-    const f = {...courante, cf: S.cf.checked, modifie: Date.now()}; f.uid ||= crypto.randomUUID(); for (const k of CHAMPS) f[k] = S[k].value.trim(); f.departement = departement(f.departement); f.gisement = texteLieu(f); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
+    const f = {...courante, vues: lireVues(), cf: S.cf.checked, modifie: Date.now()}; f.uid ||= crypto.randomUUID(); for (const k of CHAMPS) f[k] = S[k].value.trim(); f.departement = departement(f.departement); f.gisement = texteLieu(f); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
     f.id = await garder(f); retenir(f); if (f.trouvaille) document.dispatchEvent(new CustomEvent("fichee", {detail: f.trouvaille})); navigator.storage?.persist?.(); montrer(f); compter();
   } catch (x) { $("saisieErr").textContent = "Fiche non enregistrée : " + x.message; } finally { $("saisieOk").disabled = false; }
 };
@@ -90,7 +93,7 @@ export async function montrer(f) {
   document.title = ["Fiche", f.espece, f.date].filter(Boolean).join(" "); if (!ajuster(a)) avis.textContent = "Le texte dépasse la page : raccourcissez les observations ou les remarques."; echelle(); image = imageFiche(a); image.catch(() => { image = null; });
 }
 const nomFichier = f => ["fiche", f.cf && "cf", f.espece, f.date].filter(Boolean).join(" ").normalize("NFD").replace(/[^A-Za-z0-9-]+/g, "_").replace(/_+$/, "") + ".jpg";
-const TITRE = document.title; function fermer() { $("impression").hidden = true; $("impression").textContent = ""; document.body.classList.remove("lecture"); document.title = TITRE; }
+const TITRE = document.title; export function fermer() { $("impression").hidden = true; $("impression").textContent = ""; document.body.classList.remove("lecture"); document.title = TITRE; }
 addEventListener("resize", echelle);
 
 // ---- Fiches enregistrees

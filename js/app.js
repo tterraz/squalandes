@@ -1,10 +1,12 @@
 // Interface : photos, observations, candidats, fiches.
 import {$, el} from "./dom.js";
-import {jour, reduite, saisir, vues} from "./fiche.js";
+import {fermer, jour, reduite, saisir, vues} from "./fiche.js";
+import {brancher as brancherRetour} from "./retour.js";
 import {brancher, statut} from "./dex.js";
 import {brancher as brancherTrouvailles, texteGps} from "./trouvailles.js";
 import {DRAW, SP} from "./fiches.js";
 import {TAXONS} from "./donnees.js";
+import {brancher as brancherRetouche} from "./retouche.js";
 import {REFERENCES} from "./references.js";
 import {notes, parGenre} from "./fusion.js";
 import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
@@ -39,12 +41,12 @@ async function analyser(p, cadre) {
 function ajouter(fichier, face = "inconnue") {
   const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"}), bords: el("div", {class: "bords", hidden: ""})};
   const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; montrerBords(p); mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
-  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, p.bords, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
+  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, p.bords, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p.fichier, b => analyser(p, b))}),
     el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); mesureAuto(); resultat(); }})));
   photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
 }
 function recevoir(m) {
-  if (attentes.has(m.id)) { const a = attentes.get(m.id); attentes.delete(m.id); return m.erreur ? a.non(new Error(m.erreur)) : a.ok(m.alertes); }
+  if (attentes.has(m.id)) { const a = attentes.get(m.id); if (m.etape) return a.suivre?.(m); attentes.delete(m.id); return m.erreur ? a.non(new Error(m.erreur)) : a.ok(m); }
   const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
   p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
   x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
@@ -58,11 +60,18 @@ function montrerBords(p) {
     ...b.vues.map((v, i) => { const c = el("canvas", {width: v.l, height: v.h, role: "img", "aria-label": `Bord ${i ? "droit" : "gauche"} mis à plat, pointe à gauche`}); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.d), v.l, v.h), 0, 0); return el("div", {class: "defile", tabindex: "0"}, c); }),
     el("p", {class: "aide", texte: "Bords gauche et droit mis à plat, de la pointe à la base. Faites glisser."}));
 }
-/** Controle rapide d'une photo de trouvaille : promesse de la liste des alertes */
+/** Demandes au fil de calcul hors de la page d'accueil : promesse du resultat */
 const attentes = new Map();
-async function controler(fichier) {
-  const c = await pixels(fichier, 1600), id = "controle" + ++numero;
-  return new Promise((ok, non) => { const envoyer = () => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height); travailleur().postMessage({id, controle: true, l: c.width, h: c.height, d: d.data.buffer}, [d.data.buffer]); }; attentes.set(id, {ok, non, envoyer}); envoyer(); });
+function demander(c, options, suivre) {
+  const id = "demande" + ++numero;
+  return new Promise((ok, non) => { const envoyer = () => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height); travailleur().postMessage({id, ...options, l: c.width, h: c.height, d: d.data.buffer}, [d.data.buffer]); }; attentes.set(id, {ok, non, envoyer, suivre}); envoyer(); });
+}
+/** Controle rapide d'une photo de trouvaille : liste des alertes */
+const controler = async fichier => (await demander(await pixels(fichier, 1600), {controle: true})).alertes;
+/** Dent detouree et redressee, pour une fiche : {vue, alertes} */
+async function detourer(fichier, cadre, suivre) {
+  const c = await pixels(fichier).catch(e => { throw new Error("Photo illisible : " + e.message); });
+  return demander(c, {seule: true, cadre: cadre && cadre.map((v, i) => v * (i % 2 ? c.height : c.width))}, suivre);
 }
 /** Charge une trouvaille : ses photos remplacent celles de la page */
 let trouvaille = null;
@@ -74,12 +83,13 @@ function vider() { photos.clear(); $("photos").textContent = ""; $("trouvailleEt
 $("ajouter").onclick = () => $("fichiers").click();
 $("fichiers").onchange = e => { for (const f of e.target.files) ajouter(f); e.target.value = ""; };
 $("aide").onclick = () => $("dlgAide").showModal(); $("aideNon").onclick = () => $("dlgAide").close();
-$("nouvelle").onclick = vider;
+$("nouvelle").onclick = () => { if (confirm("Effacer les photos et les réponses en cours ? Les fiches enregistrées sont gardées.")) vider(); };
 
 // ---- Cadre trace autour de la dent
 let cadre = null;
-async function encadrer(p) {
-  const c = await pixels(p.fichier), t = $("toile"), x = t.getContext("2d"); t.width = c.width; t.height = c.height; cadre = {p, c, b: null}; $("cadreOk").disabled = true; x.drawImage(c, 0, 0); $("dlgCadre").showModal();
+/** Fait tracer un cadre sur la photo, puis appelle `suite` avec ce cadre (fractions 0-1) */
+async function encadrer(fichier, suite) {
+  const c = await pixels(fichier), t = $("toile"), x = t.getContext("2d"); t.width = c.width; t.height = c.height; cadre = {suite, c, b: null}; $("cadreOk").disabled = true; x.drawImage(c, 0, 0); $("dlgCadre").showModal();
 }
 const point = e => { const r = $("toile").getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
 $("toile").onpointerdown = e => { cadre.a = point(e); $("toile").setPointerCapture(e.pointerId); };
@@ -88,7 +98,7 @@ $("toile").onpointermove = e => {
   x.drawImage(cadre.c, 0, 0); x.strokeStyle = "#FF2E9A"; x.lineWidth = t.width / 160; x.strokeRect(cadre.b[0] * t.width, cadre.b[1] * t.height, (cadre.b[2] - cadre.b[0]) * t.width, (cadre.b[3] - cadre.b[1]) * t.height);
 };
 $("toile").onpointerup = () => { if (cadre) { cadre.a = null; $("cadreOk").disabled = !cadre.b || cadre.b[2] - cadre.b[0] < .02 || cadre.b[3] - cadre.b[1] < .02; } };
-$("cadreOk").onclick = () => { const {p, b} = cadre; $("dlgCadre").close(); analyser(p, b); };
+$("cadreOk").onclick = () => { const {suite, b} = cadre; $("dlgCadre").close(); suite(b); };
 $("cadreNon").onclick = () => $("dlgCadre").close();
 
 // ---- Observations et resultat
@@ -104,7 +114,7 @@ function mesureAuto() { const t = $("taille"), v = mesuree("hauteur"); if (t.val
 $("taille").addEventListener("input", () => { delete $("taille").dataset.auto; $("tailleAuto").hidden = true; });
 const classe = mm => mm < 10 ? "xs" : mm < 30 ? "s" : mm < 60 ? "m" : "l";
 function resultat() {
-  const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null;
+  const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null; $("nouvelle").hidden = !photos.size;
   if (faits.length) {
     const groupes = Object.keys(faits[0].r.logp), logp = Object.fromEntries(groupes.map(g => [g, faits.reduce((s, p) => s + p.r.logp[g], 0) / faits.length])), nets = faits.filter(p => p.face !== "profil");
     let den = nets.length ? nets.some(p => p.r.denticules.length) : null; if (c.den || $("cassee").checked && !den) den = null;
@@ -190,4 +200,4 @@ const signaler = () => nouvelle().then(v => { $("maj").hidden = !v; }, () => {})
 $("version").textContent = "Version " + VERSION; $("recharger").onclick = () => location.reload();
 // le service worker change avant d'avoir retire l'ancienne version : attendre la fin de son activation
 navigator.serviceWorker?.addEventListener("controllerchange", () => { const w = navigator.serviceWorker.controller; w?.addEventListener("statechange", signaler); signaler(); });
-brancher(ouvrir); brancherTrouvailles({controler, analyser: analyserTrouvaille}); effacer(); installation();
+brancher(ouvrir); brancherRetouche({detourer, encadrer}); brancherRetour(fermer); brancherTrouvailles({controler, analyser: analyserTrouvaille}); effacer(); installation();

@@ -15,7 +15,7 @@ const R = new Reseaux(ort, nom => lire("modeles/" + nom));
 // Avancement : chaque etape a un poids ; un reseau qui demarre ou finit fait avancer la barre a l'interieur de l'etape.
 function etape(id, texte, debut, fin, passes = 1) { let n = 0; const dire = () => postMessage({id, etape: texte, part: debut + (fin - debut) * Math.min(1, n / (2 * passes))}); dire(); R.suivi = () => { n++; dire(); }; }
 
-async function analyser({id, l, h, d, cadre, controle}) {
+async function analyser({id, l, h, d, cadre, controle, seule}) {
   const photo = image(l, h, 4, new Uint8ClampedArray(d)), t0 = performance.now();
   if (controle) { R.suivi = () => {}; const p = reduire(photo); return {id, alertes: alertes(p, await R.detourer(p))}; }
   etape(id, cadre ? "Détourage dans le cadre…" : "Détourage…", .02, .6, cadre ? 2 : 3);
@@ -25,6 +25,7 @@ async function analyser({id, l, h, d, cadre, controle}) {
   if (cadre) { const o = dent.origine, q = petite.l / photo.l; dent.origine = {x: o.x * q, y: o.y * q, k: o.k / q}; }
   let taille = null; try { taille = echelle(petite, dent); } catch { /* pas de mesure */ }
   const avis = alertes(petite, dent);
+  if (seule) { const {im} = mesurer(dent); return {id, alertes: avis, vue: {l: im.l, h: im.h, d: im.d.buffer}}; }   // photo d'une fiche : detourage seul
   etape(id, "Denticules, stries et bords…", .6, .75); const t1 = performance.now(), m = mesurer(dent); let bords = null;
   try { bords = {note: note(dent, agrandie), vues: derouler(photo, dent, photo.l / petite.l).map(v => ({l: v.l, h: v.h, d: v.d.buffer}))}; } catch { /* contour inutilisable : pas de vue des bords */ }
   etape(id, "Reconnaissance…", .75, 1, 2); const t2 = performance.now(), logp = await R.classer(dent, CLASSEUR), t3 = performance.now();
