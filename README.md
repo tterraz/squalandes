@@ -20,7 +20,7 @@ C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, p
 Ouvrir [la page](https://tterraz.github.io/squalandes/) avec du réseau, toucher « Installer pour le terrain » (89 Mo, une seule fois), puis « Ajouter à l'écran d'accueil » dans le menu du navigateur. Le mode d'emploi complet est dans l'application (bouton « Aide »).
 
 ## Développement
-Pas de construction : `python3 -m http.server 8000`, puis http://localhost:8000. À chaque livraison, changer `VERSION` dans `sw.js`. Les essais de `tests/` demandent Node, Firefox et des photos qui ne sont pas publiées.
+Pas de construction : `python3 -m http.server 8000`, puis http://localhost:8000. À chaque livraison, changer `VERSION` dans `sw.js` et `js/horsligne.js`. Les essais de `tests/` demandent Node, Firefox et des photos qui ne sont pas publiées.
 
 ## Licences
 Code sous GPL 3 ou ultérieure (`LICENSE`). Composants de tiers : `LICENCES.txt` et `licences/`.
