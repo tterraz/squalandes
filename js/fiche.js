@@ -1,5 +1,6 @@
 // Fiches A4 des dents : saisie, enregistrement sur l'appareil (IndexedDB), affichage et impression.
 import {$, el} from "./dom.js";
+import {rappeler} from "./sauvegarde.js";
 import {SP} from "./fiches.js";
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
@@ -23,7 +24,9 @@ async function base(mode, f) {
   const o = indexedDB.open("dents-fiches", 1); o.onupgradeneeded = () => o.result.createObjectStore("fiches", {keyPath: "id", autoIncrement: true});
   const b = await promesse(o); try { return await promesse(f(b.transaction("fiches", mode).objectStore("fiches"))); } finally { b.close(); }
 }
-export const toutes = () => base("readonly", m => m.getAll()), garder = f => base("readwrite", m => m.put(f)), oter = id => base("readwrite", m => m.delete(id));
+export const toutes = () => base("readonly", m => m.getAll());
+export const garder = f => base("readwrite", m => m.put(f));
+const oter = id => base("readwrite", m => m.delete(id));
 
 // ---- Images
 const url = (c, type) => c.toDataURL(type, .88);
@@ -51,7 +54,7 @@ $("saisieNon").onclick = () => $("dlgSaisie").close();
 S.onsubmit = async e => {
   e.preventDefault(); $("saisieOk").disabled = true;
   try {
-    const f = {...courante, cf: S.cf.checked}; for (const k of CHAMPS) f[k] = S[k].value.trim(); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
+    const f = {...courante, cf: S.cf.checked, modifie: Date.now()}; f.uid ||= crypto.randomUUID(); for (const k of CHAMPS) f[k] = S[k].value.trim(); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
     f.id = await garder(f); localStorage.setItem("gisement", f.gisement); navigator.storage?.persist?.(); montrer(f); compter();
   } catch (x) { $("saisieErr").textContent = "Fiche non enregistrée : " + x.message; } finally { $("saisieOk").disabled = false; }
 };
@@ -85,10 +88,12 @@ const TITRE = document.title; function fermer() { $("impression").hidden = true;
 addEventListener("resize", echelle);
 
 // ---- Fiches enregistrees
-async function compter() { document.dispatchEvent(new Event("fiches")); try { const n = (await toutes()).length; $("mesFiches").textContent = `Mes fiches (${n})`; $("mesFiches").hidden = !n; } catch { $("mesFiches").hidden = true; } }
-$("mesFiches").onclick = async () => {
+async function compter() { document.dispatchEvent(new Event("fiches")); try { const n = (await toutes()).length; $("mesFiches").textContent = `Mes fiches (${n})`; } catch { $("mesFiches").textContent = "Mes fiches"; } }
+async function lister() {
   $("listeFiches").replaceChildren(...(await toutes()).reverse().map(f => el("button", {type: "button", class: "card ligne", onclick: () => montrer(f)}, f.vues[0] && el("img", {src: f.vues[0].url, alt: ""}),
-    el("span", {}, el("span", {class: "nm", texte: (f.cf ? "cf. " : "") + f.espece}), el("span", {class: "cm", texte: [f.gisement, dates(f.date).courte].filter(Boolean).join(" · ")}))))); $("dlgFiches").showModal();
-};
+    el("span", {}, el("span", {class: "nm", texte: (f.cf ? "cf. " : "") + f.espece}), el("span", {class: "cm", texte: [f.gisement, dates(f.date).courte].filter(Boolean).join(" · ")})))));
+}
+$("mesFiches").onclick = async () => { await lister(); rappeler(); $("dlgFiches").showModal(); };
+document.addEventListener("restauration", () => { lister(); compter(); });
 $("fichesNon").onclick = () => $("dlgFiches").close();
 compter();

@@ -26,7 +26,7 @@
       <button type="button" class="btn" id="nouvelle">Nouvelle dent</button>
       <button type="button" class="btn" id="aide">Aide</button>
       <button type="button" class="btn" id="dex">Squalodex</button>
-      <button type="button" class="btn" id="mesFiches" hidden>Mes fiches</button>
+      <button type="button" class="btn" id="mesFiches">Mes fiches</button>
       <input type="file" id="fichiers" accept="image/*" multiple hidden>
     </div>
     <div class="photos" id="photos"></div>
@@ -101,7 +101,7 @@
   <h3>Lire le résultat</h3>
   <ul><li>Vérifiez d'abord que le détourage et les denticules entourés sont justes. Sinon, encadrez la dent.</li><li>Le genre est plus sûr que l'espèce. Son pourcentage est la somme de ceux de ses espèces.</li><li>Les pourcentages comparent les 17 espèces ou groupes de la liste : une dent d'une autre espèce recevra quand même des candidats.</li><li>Sur des photos de musées inconnus du modèle, le bon groupe de genres est premier environ une fois sur deux, et parmi les trois premiers trois fois sur quatre. Vos réponses améliorent ce résultat.</li></ul>
   <h3>Créer une fiche</h3>
-  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime : gardez des PDF.</li></ul>
+  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime.</li><li>« Mes fiches », puis « Sauvegarder » : un fichier contient toutes les fiches et le Squalodex. Copiez-le sur un ordinateur ; il contient vos lieux de récolte.</li><li>« Restaurer » recharge ce fichier, aussi sur un autre téléphone, sans effacer les fiches présentes.</li></ul>
   <h3>Squalodex</h3>
   <ul><li>Une espèce passe en couleur avec une fiche sans « cf. », ou quand vous la marquez comme trouvée.</li></ul>
   <h3>Petit lexique</h3>
@@ -136,7 +136,9 @@
   <div class="rang large"><button class="btn fort" id="saisieOk">Enregistrer la fiche</button><button type="button" class="btn" id="saisieNon">Annuler</button></div>
 </form></dialog>
 <dialog id="dlgFiches" aria-labelledby="tFiches"><div class="fiche"><div class="top"><h2 id="tFiches">Mes fiches</h2><button type="button" class="btn" id="fichesNon">Fermer</button></div>
-  <p class="aide">Gardées sur cet appareil seulement. Pour une copie sûre, enregistrez-les en PDF.</p><div class="photos" id="listeFiches"></div></div></dialog>
+  <p class="aide">Gardées sur cet appareil seulement. Une sauvegarde contient toutes les fiches, leurs photos, les lieux et le Squalodex.</p>
+  <div class="rang"><button type="button" class="btn fort" id="sauver">Sauvegarder</button><button type="button" class="btn" id="restaurer">Restaurer</button><input type="file" id="fichierSauvegarde" hidden></div>
+  <p class="aide" id="sauveEtat" role="status"></p><div class="photos" id="listeFiches"></div></div></dialog>
 <div id="impression" hidden></div>
 <script type="module" src="js/app.js"></script>
 </body>

@@ -8,6 +8,7 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 - **Taille** : mesurée automatiquement si la dent est posée sur une feuille à carreaux de 5 mm.
 - **Résultat** : trois genres et trois espèces avec leur pourcentage, ou « Incertain ».
 - **Fiches** : une page A4 par dent, à imprimer ou à enregistrer en PDF.
+- **Sauvegarde** : toutes les fiches et le Squalodex dans un fichier, à recharger sur le même appareil ou sur un autre.
 - **Squalodex** : avancement des trouvailles, sur 17 espèces ou groupes (liste provisoire).
 
 C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, prises dans des musées que le modèle n'avait jamais vus : bon groupe de genres en premier dans 54 % des cas, parmi les trois premiers dans 77 %, sans répondre aux questions sur la forme.
