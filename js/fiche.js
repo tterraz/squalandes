@@ -1,0 +1,94 @@
+// Fiches A4 des dents : saisie, enregistrement sur l'appareil (IndexedDB), affichage et impression.
+import {$, el} from "./dom.js";
+import {SP} from "./fiches.js";
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
+const VUES = {labiale: "Face labiale", profil: "Profil", linguale: "Face linguale", inconnue: "Vue de la dent"};
+// Ordre et famille par genre ; auteur par espece (modifiable dans la saisie : les dates d'Agassiz varient selon les sources)
+const L = "Lamniformes", C = "Carcharhiniformes", CLASSEMENT = {Carcharias: [L, "Odontaspididés"], Araloselachus: [L, "Odontaspididés"], Odontaspis: [L, "Odontaspididés"], Striatolamia: [L, "Famille discutée"], Mitsukurina: [L, "Mitsukurinidés"],
+  Scapanorhynchus: [L, "Mitsukurinidés"], Isurus: [L, "Lamnidés"], Cosmopolitodus: [L, "Lamnidés"], Carcharodon: [L, "Lamnidés"], Otodus: [L, "Otodontidés"], Cretolamna: [L, "Otodontidés"], Parotodus: [L, "Otodontidés"], Cretoxyrhina: [L, "Cretoxyrhinidés"],
+  Squalicorax: [L, "Anacoracidés"], Alopias: [L, "Alopiidés"], Hemipristis: [C, "Hémigaléidés"], Galeocerdo: [C, "Galeocerdonidés"], Carcharhinus: [C, "Carcharhinidés"], Notorynchus: ["Hexanchiformes", "Hexanchidés"], Hybodus: ["Hybodontiformes", "Hybodontidés"],
+  Sphenodus: ["Synechodontiformes", "Orthacodontidés"], Squatina: ["Squatiniformes", "Squatinidés"], Ptychodus: ["Ordre discuté", "Ptychodontidés"], Myliobatis: ["Myliobatiformes", "Myliobatidés, Aetobatidés"]};
+const AUTEUR = {"Carcharias acutissima": "(Agassiz, 1843)", "Araloselachus cuspidatus": "(Agassiz, 1843)", "Carcharias taurus": "Rafinesque, 1810", "Mitsukurina lineata": "(Probst, 1879)", "Striatolamia macrota": "(Agassiz, 1843)", "Cosmopolitodus hastalis": "(Agassiz, 1838)",
+  "Carcharodon carcharias": "(Linnaeus, 1758)", "Otodus megalodon": "(Agassiz, 1835)", "Otodus chubutensis": "(Ameghino, 1901)", "Otodus obliquus": "Agassiz, 1838", "Cretoxyrhina mantelli": "(Agassiz, 1835)", "Parotodus benedenii": "(Le Hon, 1871)", "Hemipristis serra": "Agassiz, 1835", "Galeocerdo aduncus": "Agassiz, 1835"};
+const espece = nom => SP.find(s => s.nom === nom) || {com: "", crit: [], conf: []};
+
+// ---- Dates « AAAA-MM-JJ » : jamais converties en heure universelle, qui changerait de jour
+export const jour = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, "0")).join("-");
+export function dates(s) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? {longue: `${+m[3] === 1 ? "1er" : +m[3]} ${MOIS[m[2] - 1]} ${m[1]}`, courte: `${m[3]}/${m[2]}/${m[1]}`} : {longue: "", courte: ""}; }
+
+// ---- Enregistrement
+const promesse = r => new Promise((ok, non) => { r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+async function base(mode, f) {
+  const o = indexedDB.open("dents-fiches", 1); o.onupgradeneeded = () => o.result.createObjectStore("fiches", {keyPath: "id", autoIncrement: true});
+  const b = await promesse(o); try { return await promesse(f(b.transaction("fiches", mode).objectStore("fiches"))); } finally { b.close(); }
+}
+export const toutes = () => base("readonly", m => m.getAll()), garder = f => base("readwrite", m => m.put(f)), oter = id => base("readwrite", m => m.delete(id));
+
+// ---- Images
+const url = (c, type) => c.toDataURL(type, .88);
+/** Au plus trois vues detourees : une par face, dans l'ordre labiale, profil, linguale, puis les autres */
+export function vues(photos) {
+  const prises = []; for (const face of ["labiale", "profil", "linguale"]) { const p = photos.find(q => q.face === face); if (p) prises.push(p); }
+  for (const p of photos) if (prises.length < 3 && !prises.includes(p)) prises.push(p);
+  return prises.map(p => { const {l, h, d} = p.r.vue, c = el("canvas", {width: l, height: h}); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0); return {face: p.face, url: url(c, "image/png")}; });
+}
+async function reduite(fichier) {
+  const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, 1200 / Math.max(b.width, b.height)), c = el("canvas", {width: Math.round(b.width * k), height: Math.round(b.height * k)});
+  c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); b.close(); return url(c, "image/jpeg");
+}
+
+// ---- Saisie
+let courante = null; const S = $("saisie"), CHAMPS = ["espece", "auteur", "position", "hauteur", "largeur", "etat", "gisement", "date", "observe", "remarques"];
+S.espece.append(...SP.map(s => el("option", {value: s.nom, texte: s.nom})));
+S.espece.onchange = () => { S.auteur.value = AUTEUR[S.espece.value] || ""; };
+/** Ouvre la saisie ; `f` : valeurs de depart (fiche nouvelle ou enregistree) */
+export function saisir(f) {
+  courante = {auteur: AUTEUR[f.espece] || "", gisement: localStorage.getItem("gisement") || "", ...f}; for (const k of CHAMPS) S[k].value = courante[k] ?? ""; S.cf.checked = !!courante.cf; S.terrain.value = ""; $("saisieErr").textContent = "";
+  $("saisieVues").textContent = courante.vues.length ? `${courante.vues.length} photo${courante.vues.length > 1 ? "s détourées" : " détourée"} dans la fiche.` : "Aucune photo : la fiche n'aura que le texte."; $("dlgSaisie").showModal();
+}
+$("saisieNon").onclick = () => $("dlgSaisie").close();
+S.onsubmit = async e => {
+  e.preventDefault(); $("saisieOk").disabled = true;
+  try {
+    const f = {...courante, cf: S.cf.checked}; for (const k of CHAMPS) f[k] = S[k].value.trim(); if (S.terrain.files[0]) f.terrain = await reduite(S.terrain.files[0]);
+    f.id = await garder(f); localStorage.setItem("gisement", f.gisement); navigator.storage?.persist?.(); montrer(f); compter();
+  } catch (x) { $("saisieErr").textContent = "Fiche non enregistrée : " + x.message; } finally { $("saisieOk").disabled = false; }
+};
+
+// ---- Mise en page
+function nomEspece(f) { const i = f.espece.endsWith(" sp.") ? f.espece.slice(0, -4) : f.espece; return [f.cf ? "cf. " : "", el("em", {texte: i}), i === f.espece ? "" : " sp."]; }
+function page(f) {
+  const sp = espece(f.espece), [ordre, famille] = CLASSEMENT[f.espece.split(/[ ,]/)[0]] || ["", ""], d = dates(f.date), mm = v => v ? String(v).replace(".", ",") + " mm" : "";
+  const ligne = (a, ...b) => b.some(Boolean) && el("tr", {}, el("th", {scope: "row", texte: a}), el("td", {}, ...b)), titre = t => el("h2", {texte: t}), liste = v => el("ol", {}, ...v.map(t => el("li", {texte: t}))), observe = f.observe.split("\n").map(t => t.trim()).filter(Boolean);
+  return el("article", {class: "a4"},
+    el("header", {}, el("div", {class: "g"}, el("p", {class: "k", texte: "Fiche d'identification · Dent de requin fossile"}), el("h1", {}, ...nomEspece(f)), el("p", {class: "s", texte: [f.auteur, sp.com, f.position].filter(Boolean).join(" · ")})),
+      el("div", {class: "d"}, el("strong", {texte: AGE}), el("span", {texte: DUREE}), f.gisement && el("span", {class: "lieu", texte: f.gisement}), d.longue && el("span", {class: "date", texte: d.longue}))),
+    f.vues.length ? el("section", {class: "vues"}, ...f.vues.map(v => el("figure", {}, el("img", {src: v.url, alt: VUES[v.face]}), el("figcaption", {texte: VUES[v.face]})))) : null,
+    el("section", {class: "corps"},
+      el("div", {}, observe.length && titre("Observé sur cette dent"), observe.length && liste(observe), titre("Critères de l'espèce"), liste(sp.crit), f.terrain && el("figure", {class: "terrain"}, el("img", {src: f.terrain, alt: "Photo de terrain"}))),
+      el("div", {}, titre("Fiche signalétique"), el("table", {}, el("tbody", {}, ligne("Classe", "Chondrichthyens"), ligne("Ordre", ordre), ligne("Famille", famille), ligne("Espèce", ...nomEspece(f)), ligne("Position", f.position), ligne("Hauteur", mm(f.hauteur)), ligne("Largeur (racine)", mm(f.largeur)),
+        ligne("État", f.etat), ligne("Gisement", f.gisement), ligne("Récolte", d.longue), ligne("Aide photo", f.aide))), titre("À ne pas confondre"), el("ul", {}, ...sp.conf.map(t => el("li", {texte: t}))),
+        (f.remarques || f.cf) && el("div", {class: "rem"}, el("strong", {texte: "Remarques"}), f.remarques && el("p", {texte: f.remarques}), f.cf && el("p", {texte: "« cf. » : détermination à confirmer."})))),
+    el("footer", {}, el("span", {}, ...nomEspece(f), f.auteur && " " + f.auteur), el("span", {class: "ld", texte: [AGE, f.gisement, d.courte].filter(Boolean).join(" · ")})));
+}
+/** Reduit le texte jusqu'a ce que tout tienne : le bas de page (lieu et date) ne sort jamais de la feuille */
+function ajuster(a) { for (let k = 1; k >= .6; k -= .02) { a.style.setProperty("--k", k); if (a.scrollHeight <= a.clientHeight && a.querySelector("footer").offsetTop + a.querySelector("footer").offsetHeight <= a.clientHeight - 38) return true; } return false; }
+const echelle = () => { const a = document.querySelector("#impression .a4"); if (a) a.style.zoom = Math.min(1, (innerWidth - 16) / 794); };
+export async function montrer(f) {
+  const a = page(f), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});
+  z.replaceChildren(el("div", {class: "rang outils"}, b("Imprimer ou enregistrer en PDF", () => print(), true), b("Modifier", () => { fermer(); saisir(f); }), b("Supprimer", async () => { if (confirm("Supprimer cette fiche ?")) { await oter(f.id); fermer(); compter(); } }), b("Fermer", fermer)), avis, a);
+  for (const d of document.querySelectorAll("dialog[open]")) d.close(); z.hidden = false; document.body.classList.add("lecture"); scrollTo(0, 0); await Promise.all([...a.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  document.title = ["Fiche", f.espece, f.date].filter(Boolean).join(" "); if (!ajuster(a)) avis.textContent = "Le texte dépasse la page : raccourcissez les observations ou les remarques."; echelle();
+}
+const TITRE = document.title; function fermer() { $("impression").hidden = true; $("impression").textContent = ""; document.body.classList.remove("lecture"); document.title = TITRE; }
+addEventListener("resize", echelle);
+
+// ---- Fiches enregistrees
+async function compter() { document.dispatchEvent(new Event("fiches")); try { const n = (await toutes()).length; $("mesFiches").textContent = `Mes fiches (${n})`; $("mesFiches").hidden = !n; } catch { $("mesFiches").hidden = true; } }
+$("mesFiches").onclick = async () => {
+  $("listeFiches").replaceChildren(...(await toutes()).reverse().map(f => el("button", {type: "button", class: "card ligne", onclick: () => montrer(f)}, f.vues[0] && el("img", {src: f.vues[0].url, alt: ""}),
+    el("span", {}, el("span", {class: "nm", texte: (f.cf ? "cf. " : "") + f.espece}), el("span", {class: "cm", texte: [f.gisement, dates(f.date).courte].filter(Boolean).join(" · ")}))))); $("dlgFiches").showModal();
+};
+$("fichesNon").onclick = () => $("dlgFiches").close();
+compter();

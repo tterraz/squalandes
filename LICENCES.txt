@@ -1,0 +1,7 @@
+Composants de tiers livres avec l'application
+- ONNX Runtime Web 1.31.1 (lib/) : MIT, Microsoft Corporation. https://github.com/microsoft/onnxruntime
+- DINOv2 small (modeles/model_quantized.onnx) : Apache 2.0, Meta Platforms. https://huggingface.co/facebook/dinov2-small
+- U2-Net, version u2netp (modeles/u2netp.onnx) : Apache 2.0. https://github.com/xuebinqin/U-2-Net
+- MobileSAM (modeles/mobile_sam_image_encoder.onnx, sam_mask_decoder_single.onnx) : Apache 2.0. https://github.com/ChaoningZhang/MobileSAM
+Classeur (js/donnees.js) appris sur des photos de collections publiees par GBIF, dont environ 30 % en CC BY-NC ; aucune de ces photos n'est livree.
+Textes des licences : licences/Apache-2.0.txt, licences/MIT-onnxruntime.txt. Code de l'application : GPL 3 ou ulterieure (LICENSE).

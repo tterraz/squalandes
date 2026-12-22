@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identifier une dent de requin fossile</title>
+<meta name="theme-color" content="#2A2118">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <p class="k">Fonctionne sans réseau · Miocène des Landes</p>
+  <h1>Identifier une dent de requin fossile</h1>
+  <p class="sub">Photographiez la dent, répondez à ce que vous pouvez : trois candidats sont proposés. Les photos ne quittent pas l'appareil.</p>
+  <div id="installer" aria-live="polite"></div>
+</header>
+<main>
+  <section class="bloc" aria-labelledby="tPhotos">
+    <h2 class="t" id="tPhotos">1. Photos</h2>
+    <p class="aide">Une photo par face, une seule dent par photo, sur fond uni si possible. Dans la paume ou entre les doigts : touchez « Encadrer ».</p>
+    <div class="rang">
+      <button type="button" class="btn fort" id="ajouter">Ajouter des photos</button>
+      <button type="button" class="btn" id="nouvelle">Nouvelle dent</button>
+      <button type="button" class="btn" id="aide">Aide</button>
+      <button type="button" class="btn" id="dex">Squalodex</button>
+      <button type="button" class="btn" id="mesFiches" hidden>Mes fiches</button>
+      <input type="file" id="fichiers" accept="image/*" multiple hidden>
+    </div>
+    <div class="photos" id="photos"></div>
+  </section>
+  <section style="flex:1 1 300px;min-width:0;max-width:100%" aria-labelledby="tObs">
+    <h2 class="t" id="tObs">2. Observations</h2>
+    <p class="aide">La forme et les bords sont les réponses qui aident le plus.</p>
+    <form id="filtres" style="max-width:none" aria-label="Critères d'observation">
+    <fieldset>
+      <legend>Forme de la couronne</legend>
+      <div class="opts" data-key="forme">
+        <label><input type="radio" name="forme" value=""><span>Je ne sais pas</span></label>
+        <label><input type="radio" name="forme" value="aiguille"><span>Fine, en aiguille</span></label>
+        <label><input type="radio" name="forme" value="triangle"><span>Triangulaire, large</span></label>
+        <label><input type="radio" name="forme" value="lame"><span>Oblique, avec une encoche</span></label>
+        <label><input type="radio" name="forme" value="peigne"><span>Plusieurs pointes en rangée</span></label>
+        <label><input type="radio" name="forme" value="pave"><span>Plate, en pavé (broyeuse)</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Bords tranchants<span>À regarder à la loupe, en lumière rasante</span></legend>
+      <div class="opts">
+        <label><input type="radio" name="bords" value=""><span>Je ne sais pas</span></label>
+        <label><input type="radio" name="bords" value="lisse"><span>Lisses</span></label>
+        <label><input type="radio" name="bords" value="fin"><span>Finement crénelés</span></label>
+        <label><input type="radio" name="bords" value="gros"><span>Grossièrement dentelés</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Denticules latéraux<span>Petites pointes à la base de la couronne. Cassés ? Cochez « je ne sais pas ».</span></legend>
+      <div class="opts">
+        <label><input type="radio" name="den" value=""><span>Je ne sais pas</span></label>
+        <label><input type="radio" name="den" value="aucun"><span>Aucun</span></label>
+        <label><input type="radio" name="den" value="une"><span>Une paire</span></label>
+        <label><input type="radio" name="den" value="plusieurs"><span>Deux paires ou plus</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Face linguale (côté bombé)</legend>
+      <div class="opts">
+        <label><input type="radio" name="ling" value=""><span>Je ne sais pas</span></label>
+        <label><input type="radio" name="ling" value="lisse"><span>Lisse</span></label>
+        <label><input type="radio" name="ling" value="striee"><span>Striée ou plissée</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Hauteur de la dent<span>De la pointe au bas de la racine, en millimètres</span></legend>
+      <input type="number" name="taille" id="taille" min="1" max="200" step="1" inputmode="numeric" aria-label="Hauteur en millimètres"> mm
+    </fieldset>
+    <fieldset>
+      <legend>État</legend>
+      <div class="opts"><label><input type="checkbox" name="cassee" id="cassee"><span>Base ou racine cassée</span></label></div>
+    </fieldset>
+    <button type="button" class="btn" id="effacer">Effacer mes réponses</button>
+  </form>
+  </section>
+  <section id="resultats" aria-live="polite">
+    <h2 class="t">3. Résultat</h2>
+    <div id="candidats"></div>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<footer>Aide à l'identification, pas une détermination : l'usure, les cassures et la position de la dent dans la mâchoire font varier les critères. Pour une pièce rare, demandez l'avis d'un club de paléontologie.</footer>
+<dialog id="dlgAide" aria-labelledby="tAide"><div class="fiche mode"><div class="top"><h2 id="tAide">Mode d'emploi</h2><button type="button" class="btn" id="aideNon">Fermer</button></div>
+  <h3>Avant de partir sur le terrain</h3>
+  <ol><li>Avec du réseau, touchez « Installer pour le terrain » et attendez « Prêt hors connexion ».</li><li>Dans le menu du navigateur, choisissez « Ajouter à l'écran d'accueil ».</li><li>Passez en mode avion et essayez une photo.</li></ol>
+  <h3>Prendre les photos</h3>
+  <ul><li>Une seule dent par photo, nette, prise bien au-dessus, sur un fond uni et mat.</li><li>Une photo de la face linguale (bombée) et une de la face labiale (plate). Le profil est facultatif.</li><li>Une lumière rasante fait ressortir les stries et les crénelures.</li><li>Dent dans la paume, entre les doigts ou parmi d'autres : touchez « Encadrer » et tracez un cadre au plus près.</li><li>Indiquez la face sous chaque photo : les stries comptent surtout sur la face linguale.</li></ul>
+  <h3>Répondre aux questions</h3>
+  <ul><li>La forme et les bords aident le plus. Dans le doute, laissez « Je ne sais pas ».</li><li>Mesurez la hauteur à la règle, de la pointe au bas de la racine : l'application ne mesure pas la dent.</li><li>Cochez « Base ou racine cassée » si les denticules ont pu disparaître.</li></ul>
+  <h3>Lire le résultat</h3>
+  <ul><li>Vérifiez d'abord que le détourage et les denticules entourés sont justes. Sinon, encadrez la dent.</li><li>Le genre est plus sûr que l'espèce. Son pourcentage est la somme de ceux de ses espèces.</li><li>Les pourcentages comparent les 17 espèces ou groupes de la liste : une dent d'une autre espèce recevra quand même des candidats.</li><li>Sur des photos de musées inconnus du modèle, le bon groupe de genres est premier environ une fois sur deux, et parmi les trois premiers trois fois sur quatre. Vos réponses améliorent ce résultat.</li></ul>
+  <h3>Créer une fiche</h3>
+  <ul><li>Touchez « Créer la fiche de cette dent », corrigez les champs, puis enregistrez.</li><li>« cf. » veut dire « à confirmer ». Décochez-le quand la détermination est sûre.</li><li>« Imprimer ou enregistrer en PDF » donne une page A4.</li><li>Les fiches restent sur cet appareil. Effacer les données du navigateur les supprime : gardez des PDF.</li></ul>
+  <h3>Squalodex</h3>
+  <ul><li>Une espèce passe en couleur avec une fiche sans « cf. », ou quand vous la marquez comme trouvée.</li></ul>
+  <h3>Petit lexique</h3>
+  <ul><li><strong>Couronne</strong> : partie émaillée et brillante. <strong>Racine</strong> : partie mate, en dessous.</li><li><strong>Denticules</strong> : petites pointes de chaque côté de la base de la couronne.</li><li><strong>Face linguale</strong> : côté langue, bombé. <strong>Face labiale</strong> : côté lèvres, plus plat.</li><li><strong>Crénelures</strong> : fines dents de scie le long des bords.</li></ul></div></dialog>
+<dialog id="dlgDex" aria-labelledby="tDex"><div class="fiche"><div class="top"><div><h2 id="tDex">Squalodex</h2><p class="cm">Requins et raies du Miocène des Landes</p></div><button type="button" class="btn" id="dexNon">Fermer</button></div>
+  <div id="dexBilan"></div>
+  <p class="aide">Une espèce est trouvée quand une fiche sans « cf. » existe, ou quand vous la marquez vous-même. Liste provisoire, faute de faune publiée pour les Landes.</p>
+  <div class="grid dex" id="dexGrille"></div></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="fiche" id="fiche"></div></dialog>
+<dialog id="dlgCadre" aria-label="Encadrer la dent"><div class="in">
+  <p class="aide">Tracez un cadre autour de la dent, au plus près, du doigt ou à la souris.</p>
+  <canvas id="toile"></canvas>
+  <div class="rang"><button type="button" class="btn fort" id="cadreOk" disabled>Détourer</button><button type="button" class="btn" id="cadreNon">Annuler</button></div>
+</div></dialog>
+<dialog id="dlgSaisie" aria-labelledby="tSaisie"><form class="fiche saisie" id="saisie">
+  <h2 id="tSaisie">Fiche de la dent</h2>
+  <p class="aide" id="saisieVues"></p>
+  <label>Espèce<select name="espece"></select></label>
+  <label class="case"><input type="checkbox" name="cf"> À confirmer (« cf. » devant le nom)</label>
+  <label>Auteur de l'espèce<input name="auteur" maxlength="60"></label>
+  <label>Lieu<input name="gisement" maxlength="120" placeholder="Commune, département"></label>
+  <label>Date de récolte<input type="date" name="date"></label>
+  <label>Position dans la mâchoire<input name="position" maxlength="60" list="positions"></label>
+  <datalist id="positions"><option>Dent antérieure</option><option>Dent latérale</option><option>Dent postérieure</option><option>Dent symphysaire</option></datalist>
+  <label>Hauteur (mm)<input type="number" name="hauteur" min="1" max="200" step="any" inputmode="decimal"></label>
+  <label>Largeur de la racine (mm)<input type="number" name="largeur" min="1" max="200" step="any" inputmode="decimal"></label>
+  <label>État<input name="etat" maxlength="120"></label>
+  <label class="large">Observé sur cette dent, une ligne par caractère<textarea name="observe" rows="5" maxlength="600"></textarea></label>
+  <label class="large">Remarques<textarea name="remarques" rows="3" maxlength="500"></textarea></label>
+  <label class="large">Photo de terrain, facultative<input type="file" name="terrain" accept="image/*"></label>
+  <p class="err large" id="saisieErr" role="alert"></p>
+  <div class="rang large"><button class="btn fort" id="saisieOk">Enregistrer la fiche</button><button type="button" class="btn" id="saisieNon">Annuler</button></div>
+</form></dialog>
+<dialog id="dlgFiches" aria-labelledby="tFiches"><div class="fiche"><div class="top"><h2 id="tFiches">Mes fiches</h2><button type="button" class="btn" id="fichesNon">Fermer</button></div>
+  <p class="aide">Gardées sur cet appareil seulement. Pour une copie sûre, enregistrez-les en PDF.</p><div class="photos" id="listeFiches"></div></div></dialog>
+<div id="impression" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

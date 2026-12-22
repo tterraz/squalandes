@@ -1,0 +1,126 @@
+// Interface : photos, observations, candidats, fiches.
+import {$, el} from "./dom.js";
+import {jour, saisir, vues} from "./fiche.js";
+import {brancher, statut} from "./dex.js";
+import {DRAW, SP} from "./fiches.js";
+import {TAXONS} from "./donnees.js";
+import {notes, parGenre} from "./fusion.js";
+import {activer, GROS, manquants, telecharger} from "./horsligne.js";
+const form = $("filtres"), COTE = 3200;
+const FACES = {inconnue: "Face inconnue", linguale: "Linguale (bombée)", labiale: "Labiale (plate)", profil: "Profil"};
+const LBL = {forme: {aiguille: "en aiguille", triangle: "triangulaire", lame: "oblique", peigne: "en peigne", pave: "en pavé"}, bords: {lisse: "bords lisses", fin: "finement crénelés", gros: "dentelés"},
+  den: {aucun: "sans denticules", une: "1 paire de denticules", plusieurs: "2+ paires"}, ling: {lisse: "face linguale lisse", striee: "face linguale striée"}};
+
+// ---- Photos
+let fil = null, numero = 0; const photos = new Map();
+const travailleur = () => { if (!fil) { fil = new Worker("js/travailleur.js", {type: "module"}); fil.onmessage = e => recevoir(e.data); fil.onerror = e => { for (const p of photos.values()) if (p.enCours) dire(p, "Le calcul n'a pas pu démarrer. " + (e.message || ""), true); }; } return fil; };
+async function pixels(fichier) {
+  const b = await createImageBitmap(fichier, {imageOrientation: "from-image"}), k = Math.min(1, COTE / Math.max(b.width, b.height)), c = document.createElement("canvas");
+  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d", {willReadFrequently: true}); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
+}
+function dire(p, texte, erreur) { p.etat.textContent = texte; p.etat.classList.toggle("err", !!erreur); if (erreur) p.enCours = false; p.barre.hidden = !p.enCours; }
+async function analyser(p, cadre) {
+  p.enCours = true; p.r = null; p.barre.value = 0; resultat(); dire(p, "En attente…");
+  try {
+    const c = await pixels(p.fichier), d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+    if (!cadre) { p.toile.width = Math.round(c.width * 440 / c.height); p.toile.height = 440; p.toile.getContext("2d").drawImage(c, 0, 0, p.toile.width, 440); }
+    travailleur().postMessage({id: p.id, l: c.width, h: c.height, d: d.data.buffer, cadre: cadre && cadre.map((v, i) => v * (i % 2 ? c.height : c.width))}, [d.data.buffer]);
+  } catch (e) { dire(p, "Photo illisible : " + e.message, true); }
+}
+function ajouter(fichier) {
+  const p = {id: ++numero, fichier, face: "inconnue", toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"})};
+  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
+  p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p)}),
+    el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); resultat(); }})));
+  photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
+}
+function recevoir(m) {
+  const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
+  p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
+  x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
+  const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}`);
+  p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; resultat();
+}
+$("ajouter").onclick = () => $("fichiers").click();
+$("fichiers").onchange = e => { for (const f of e.target.files) ajouter(f); e.target.value = ""; };
+$("aide").onclick = () => $("dlgAide").showModal(); $("aideNon").onclick = () => $("dlgAide").close();
+$("nouvelle").onclick = () => { photos.clear(); $("photos").textContent = ""; effacer(); };
+
+// ---- Cadre trace autour de la dent
+let cadre = null;
+async function encadrer(p) {
+  const c = await pixels(p.fichier), t = $("toile"), x = t.getContext("2d"); t.width = c.width; t.height = c.height; cadre = {p, c, b: null}; $("cadreOk").disabled = true; x.drawImage(c, 0, 0); $("dlgCadre").showModal();
+}
+const point = e => { const r = $("toile").getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+$("toile").onpointerdown = e => { cadre.a = point(e); $("toile").setPointerCapture(e.pointerId); };
+$("toile").onpointermove = e => {
+  if (!cadre?.a) return; const [u, v] = point(e), [a, b] = cadre.a, t = $("toile"), x = t.getContext("2d"); cadre.b = [Math.min(a, u), Math.min(b, v), Math.max(a, u), Math.max(b, v)];
+  x.drawImage(cadre.c, 0, 0); x.strokeStyle = "#FF2E9A"; x.lineWidth = t.width / 160; x.strokeRect(cadre.b[0] * t.width, cadre.b[1] * t.height, (cadre.b[2] - cadre.b[0]) * t.width, (cadre.b[3] - cadre.b[1]) * t.height);
+};
+$("toile").onpointerup = () => { if (cadre) { cadre.a = null; $("cadreOk").disabled = !cadre.b || cadre.b[2] - cadre.b[0] < .02 || cadre.b[3] - cadre.b[1] < .02; } };
+$("cadreOk").onclick = () => { const {p, b} = cadre; $("dlgCadre").close(); analyser(p, b); };
+$("cadreNon").onclick = () => $("dlgCadre").close();
+
+// ---- Observations et resultat
+const CLES = ["forme", "bords", "den", "ling"];
+const reponses = () => Object.fromEntries(CLES.map(k => [k, form.querySelector(`input[name="${k}"]:checked`)?.value || ""]));
+const tailleMm = () => { const v = parseFloat($("taille").value); return v > 0 ? v : null; };
+let premier = null;                                  // espece en tete et son pourcentage, pour la fiche
+const classe = mm => mm < 10 ? "xs" : mm < 30 ? "s" : mm < 60 ? "m" : "l";
+function resultat() {
+  const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null;
+  if (faits.length) {
+    const groupes = Object.keys(faits[0].r.logp), logp = Object.fromEntries(groupes.map(g => [g, faits.reduce((s, p) => s + p.r.logp[g], 0) / faits.length])), nets = faits.filter(p => p.face !== "profil");
+    let den = nets.length ? nets.some(p => p.r.denticules.length) : null; if (c.den || $("cassee").checked && !den) den = null;
+    const n = notes(TAXONS, logp, den, c.ling ? [] : nets.map(p => [p.r.stries.part, p.face]), c, mm);
+    premier = n[0]; const G = parGenre(n), aide = " Ajoutez une photo d'une autre face ou répondez à d'autres questions.";
+    if (G[0].p < .4) zone.append(el("p", {class: "avis", texte: "Incertain : aucun genre ne se détache." + aide}));
+    else if (n[0].p < .4) zone.append(el("p", {class: "avis", texte: `Genre probable : ${G[0].nom}. L'espèce reste incertaine.` + aide}));
+    zone.append(el("h3", {class: "rubrique", texte: "Genre"}), el("div", {class: "genres"}, ...G.slice(0, 3).map(g =>
+      el("div", {class: "genre"}, el("span", {class: "pc", texte: Math.round(100 * g.p) + " %"}), el("span", {class: "nm", texte: g.nom}), el("span", {class: "barre"}, el("i", {style: `width:${100 * g.p}%`}))))), el("h3", {class: "rubrique", texte: "Espèce"}));
+    zone.append(el("div", {class: "cand"}, ...n.slice(0, 3).map(v => { const sp = SP.find(s => s.nom === v.nom), b = carte(sp); b.prepend(el("span", {class: "pc", texte: Math.round(100 * v.p) + " %"}), el("span", {class: "barre"}, el("i", {style: `width:${100 * v.p}%`}))); return b; })));
+  }
+  if (faits.length) zone.append(el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", id: "creerFiche", texte: "Créer la fiche de cette dent", onclick: () => nouvelleFiche(premier?.nom || liste[0]?.nom)})));
+  if ([...photos.values()].some(p => p.enCours)) zone.append(el("p", {class: "aide", texte: "Analyse des photos en cours…"}));
+  const liste = SP.filter(sp => CLES.every(k => !c[k] || sp[k].includes(c[k])) && (!mm || sp.taille.includes(classe(mm))));
+  $("count").replaceChildren(el("strong", {texte: liste.length + (liste.length > 1 ? " espèces compatibles" : " espèce compatible")}), ` avec vos réponses, sur ${SP.length}`);
+  $("grid").replaceChildren(...(liste.length ? liste.map(carte) : [el("p", {class: "empty", texte: "Aucune espèce ne correspond. Un critère est peut-être faussé par l'usure ou une cassure : repassez-en un sur « Je ne sais pas »."})]));
+}
+function carte(sp) {
+  const dessin = el("span", {class: "pic", "aria-hidden": "true"}); dessin.innerHTML = DRAW(sp);
+  return el("button", {type: "button", class: "card", onclick: () => ouvrir(sp)}, dessin, el("span", {class: "nm", texte: sp.nom}), el("span", {class: "cm", texte: sp.com}),
+    el("span", {class: "tags"}, el("span", {class: "tag", texte: sp.taille_txt})));
+}
+function ouvrir(sp) {
+  const ligne = (a, b) => el("tr", {}, el("th", {scope: "row", texte: a}), el("td", {texte: b})), liste = v => el("ul", {}, ...v.map(t => el("li", {texte: t}))), dessin = el("div", {class: "dessin"});
+  dessin.innerHTML = DRAW(sp); dessin.append(el("p", {texte: "Dessin schématique, pas à l'échelle"})); const car = ["forme", "bords", "den", "ling"].flatMap(k => sp[k].map(v => LBL[k][v]).filter(Boolean));
+  $("fiche").replaceChildren(el("div", {class: "top"}, el("div", {}, el("h2", {id: "dlgTitle", texte: sp.nom}), el("p", {class: "cm", texte: sp.com})), el("button", {type: "button", class: "btn close", texte: "Fermer", onclick: () => $("dlg").close()})), dessin, statut(sp),
+    el("table", {}, el("tbody", {}, ligne("Taille", sp.taille_txt), ligne("En France", sp.ou), car.length && ligne("Caractères", car.join(" · ")))),
+    el("h3", {texte: "Critères clés"}), liste(sp.crit), el("h3", {texte: "À ne pas confondre"}), liste(sp.conf), el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", texte: "Créer une fiche avec cette espèce", onclick: () => nouvelleFiche(sp.nom)}))); $("dlg").showModal();
+}
+$("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
+function effacer() { form.reset(); for (const k of CLES) form.querySelector(`input[name="${k}"][value=""]`).checked = true; resultat(); }
+form.addEventListener("input", resultat); form.addEventListener("submit", e => e.preventDefault()); $("effacer").onclick = effacer;
+
+// ---- Fiche de la dent : tout est prerempli, puis corrige par l'utilisateur
+const OBS = {forme: {aiguille: "Couronne fine, en aiguille", triangle: "Couronne triangulaire, large", lame: "Couronne oblique, avec une encoche", peigne: "Plusieurs pointes en rangée", pave: "Dent plate, en pavé"}, bords: {lisse: "Bords lisses", fin: "Bords finement crénelés", gros: "Bords grossièrement dentelés"},
+  den: {aucun: "Pas de denticules latéraux", une: "Une paire de denticules latéraux", plusieurs: "Deux paires de denticules latéraux ou plus"}, ling: {lisse: "Face linguale lisse", striee: "Face linguale striée ou plissée"}};
+function nouvelleFiche(nom) {
+  const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
+  if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
+  const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
+  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
+    aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : ""});
+}
+
+// ---- Installation hors connexion
+async function installation() {
+  const z = $("installer"), dit = t => z.replaceChildren(el("span", {texte: t}));
+  try { if (!await activer()) return dit("Ce navigateur ne permet pas l'usage hors connexion."); } catch (e) { return dit("Usage hors connexion impossible ici : " + e.message); }
+  const m = await manquants(); if (!m.length) return dit("✓ Prêt hors connexion");
+  const mo = Math.round(m.reduce((s, g) => s + g[1], 0) / 1e6), b = el("button", {type: "button", class: "btn", texte: `Installer pour le terrain (${mo} Mo)`, onclick: async () => {
+    const j = el("progress", {max: 1, value: 0, "aria-label": "Téléchargement"}); z.replaceChildren(el("span", {texte: "Téléchargement…"}), j);
+    try { await telecharger(v => { j.value = v; }); dit("✓ Prêt hors connexion"); } catch (e) { z.replaceChildren(el("span", {texte: "Interrompu : " + e.message}), b); }
+  }}); z.replaceChildren(b, el("span", {texte: "À faire une fois, avec du réseau."}));
+}
+brancher(ouvrir); effacer(); installation();
