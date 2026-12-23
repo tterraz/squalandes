@@ -18,9 +18,16 @@ addEventListener("popstate", () => {
   profondeur = etape(); relever(); if (!attente) while (pile.length > profondeur && fermer(pile.at(-1))) pile.pop();
   attente = false; accorder();
 });
+// Zoom fait avec deux doigts : aucune commande ne le regle. Le borner a 1 un instant y ramene, puis la borne est retiree pour pouvoir zoomer de nouveau.
+// Firefox n'applique la borne que si la largeur de la page change : un pixel de plus (un de moins ne suffit pas).
+const ECRAN = document.querySelector('meta[name="viewport"]'), LIBRE = ECRAN.content, FICHES = [PAGE, $("dlg")];
+function zoomNormal() {
+  if (!(window.visualViewport?.scale > 1.01)) return;
+  ECRAN.content = `width=${document.documentElement.clientWidth + 1}, initial-scale=1, maximum-scale=1`; setTimeout(() => { ECRAN.content = LIBRE; }, 300);
+}
 /** `fermerFiche` : ferme la fiche A4 affichee */
 export function brancher(fermerFiche) {
-  fermerPage = fermerFiche; const o = new MutationObserver(() => { relever(); accorder(); });
+  fermerPage = fermerFiche; const o = new MutationObserver(M => { relever(); accorder(); if (M.some(m => FICHES.includes(m.target) && !ouverte(m.target))) zoomNormal(); });
   for (const f of document.querySelectorAll("dialog")) o.observe(f, {attributeFilter: ["open"]}); o.observe(PAGE, {attributeFilter: ["hidden"]});
   accorder();                                        // page rechargee avec une fenetre ouverte : etapes restantes retirees
 }

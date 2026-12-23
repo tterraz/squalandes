@@ -14,20 +14,6 @@ export const REFERENCES = {
    "lot": false
   }
  ],
- "taurus": [
-  {
-   "f": "taurus_1.jpg",
-   "l": 480,
-   "h": 369,
-   "nom": "Odontaspis taurus (Rafinesque, 1810)",
-   "epoque": "Pléistocène",
-   "auteur": "Division of Vertebrate Paleontology, Yale Peabody Museum",
-   "musee": "YPM",
-   "licence": "CC0",
-   "url": "https://www.gbif.org/occurrence/1039398385",
-   "lot": true
-  }
- ],
  "odontaspis": [
   {
    "f": "odontaspis_1.jpg",

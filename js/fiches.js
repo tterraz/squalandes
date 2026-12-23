@@ -22,21 +22,26 @@ export const DRAW = (function(){
   function line(x1,y1,x2,y2,w,c){ return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+(c||ST)+'" stroke-width="'+(w||0.8)+'" stroke-linecap="round"/>'; }
   function label(x,y,t){ return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="10" fill="#5A4C3E" font-family="sans-serif">'+t+'</text>'; }
 
-  function root(cx,by,w,type,cs){
+  // denticules : largeur occupee de chaque cote de la couronne ; dessous, la racine descend en pente douce (PENTE)
+  var PENTE=0.2;
+  function portee(n,s){ return n?0.5+s*1.25*(n>1?1.65:1):0; }
+  function root(cx,by,w,type,cs,den){
     var R={U:{ext:w*0.22+4+cs,depth:44,notch:24,flare:7},V:{ext:w*0.3+6+cs,depth:40,notch:26,flare:14},
            plat:{ext:w*0.1+3,depth:14,notch:5,flare:1},massif:{ext:w*0.16+4+cs,depth:36,notch:13,flare:3},
            large:{ext:w*0.07+3+cs,depth:30,notch:12,flare:2}}[type||"U"];
+    if(den) R.ext=Math.max(R.ext,den+8);
     var x0=cx-w/2-R.ext, tipx=x0-R.flare, ins=cx-Math.max(5,w*0.14);
     var X=function(x){return 2*cx-x;};
-    var d="M"+f(cx-w/2+3)+" "+by+
-      " Q"+f(cx-w/2-R.ext*0.7)+" "+f(by+1)+" "+f(x0)+" "+f(by+R.depth*0.4)+
+    var xd=cx-w/2-den, yd=by+den*PENTE, xq=den?Math.min(xd-1,x0+R.flare):cx-w/2-R.ext*0.7, yq=den?yd+(xd-xq)*PENTE:by+1;   // x0+flare : flanc de la racine sans angle
+    var d="M"+f(cx-w/2+3)+" "+by+(den?" L"+f(cx-w/2)+" "+by+" L"+f(xd)+" "+f(yd):"")+
+      " Q"+f(xq)+" "+f(yq)+" "+f(x0)+" "+f(by+R.depth*0.4)+
       " Q"+f(tipx)+" "+f(by+R.depth*0.75)+" "+f(tipx+3)+" "+f(by+R.depth)+
       " Q"+f(tipx+9)+" "+f(by+R.depth+5)+" "+f(tipx+14)+" "+f(by+R.depth-3)+
       " Q"+f(ins)+" "+f(by+R.notch+8)+" "+f(cx)+" "+f(by+R.notch)+
       " Q"+f(X(ins))+" "+f(by+R.notch+8)+" "+f(X(tipx+14))+" "+f(by+R.depth-3)+
       " Q"+f(X(tipx+9))+" "+f(by+R.depth+5)+" "+f(X(tipx+3))+" "+f(by+R.depth)+
       " Q"+f(X(tipx))+" "+f(by+R.depth*0.75)+" "+f(X(x0))+" "+f(by+R.depth*0.4)+
-      " Q"+f(X(cx-w/2-R.ext*0.7))+" "+f(by+1)+" "+f(cx+w/2-3)+" "+by+" Z";
+      " Q"+f(X(xq))+" "+f(yq)+" "+(den?f(X(xd))+" "+f(yd)+" L"+f(cx+w/2)+" "+by+" L":"")+f(cx+w/2-3)+" "+by+" Z";
     return path(d,RO);
   }
   function cusplets(cx,by,w,n,s,serr){
@@ -45,8 +50,9 @@ export const DRAW = (function(){
       var bx=cx+side*(w/2);
       for(var k=0;k<n;k++){
         var sz=s*(k?0.65:1), x1=bx+side*(k?s*1.25:0)+side*0.5, x2=x1+side*sz*1.25;
-        var ap=[ (x1+x2)/2+side*sz*0.15, by-sz*1.7 ];
-        var pts=[[x1,by]].concat(edge([x1,by],[(x1+ap[0])/2,by-sz],ap,serr?0.7:0,8,-side)).concat(edge(ap,[(x2+ap[0])/2,by-sz*0.5],[x2,by],serr?0.7:0,8,-side));
+        var y1=by+Math.abs(x1-bx)*PENTE, y2=by+Math.abs(x2-bx)*PENTE;
+        var ap=[ (x1+x2)/2+side*sz*0.15, y1-sz*1.7 ];
+        var pts=[[x1,y1]].concat(edge([x1,y1],[(x1+ap[0])/2,y1-sz],ap,serr?0.7:0,8,-side)).concat(edge(ap,[(x2+ap[0])/2,y2-sz*0.5],[x2,y2],serr?0.7:0,8,-side));
         o+=path(poly(pts)+" Z",EN);
       }
     }
@@ -59,7 +65,7 @@ export const DRAW = (function(){
     var conc=d.conc!==undefined?d.conc:(w<36?0.12:0.05);
     var cL=[ (L[0]+T[0])/2 + w*conc, (L[1]+T[1])/2 + h*0.1 ];
     var cR=[ (R[0]+T[0])/2 - w*conc, (R[1]+T[1])/2 + h*0.1 ];
-    var o=root(cx,by,w,d.root,(d.cus?d.cs||6:0)*1.4);
+    var o=root(cx,by,w,d.root,(d.cus?d.cs||6:0)*1.4,portee(d.cus,d.cs||6));
     if(d.cus) o+=cusplets(cx,by,w,d.cus,d.cs||6,d.serr);
     var left=edge(L,cL,T,amp,34,1,0,d.tipSmooth?0.7:1), right=edge(T,cR,R,amp,34,1,d.tipSmooth?0.3:0,1);
     o+=path(poly(left.concat(right))+" Z",EN);
@@ -90,7 +96,7 @@ export const DRAW = (function(){
   function lame(d,cx,by){
     var h=d.h,w=d.w,amp=[0,0.9,1.9][d.serr||0];
     var L=[cx-w/2,by], T=[cx+w*0.12,by-h], N=[cx+w*0.2,by-h*0.3], R=[cx+w/2,by];
-    var o=root(cx,by,w,"plat",0);
+    var o=root(cx,by,w,"plat",0,0);
     var p=edge(L,[cx-w*0.2,by-h*0.85],T,amp,30,1,0,d.tipSmooth?0.75:1)
       .concat(edge(T,[cx+w*0.14,by-h*0.6],N,d.hemi?amp:amp*0.8,14,1,d.tipSmooth?0.45:0,1))
       .concat(edge(N,[cx+w*0.36,by-h*0.24],R,amp*(d.hemi?1:1.3),14,1));
@@ -147,6 +153,22 @@ export const DRAW = (function(){
     o+=path("M190 "+by+" L214 "+by+" L212 "+(by+12)+" L186 "+(by+12)+" Z",RO)+path("M188 "+by+" Q196 "+(by-10)+" 200 "+(by-32)+" Q204 "+(by-12)+" 216 "+by+" Z",EN);
     return o+label(200,150,"Profil");
   }
+  // requin-nourrice : pointe centrale, petites pointes de chaque cote, tablier labial
+  function nourrice(){
+    var cx=70, by=92, o=path("M"+(cx-44)+" "+by+" Q"+(cx-48)+" "+(by+16)+" "+(cx-26)+" "+(by+20)+" L"+(cx+26)+" "+(by+20)+" Q"+(cx+48)+" "+(by+16)+" "+(cx+44)+" "+by+" Z",RO);
+    var P=[[-48,0],[-43,-14],[-37,-6],[-31,-24],[-25,-13],[-19,-34],[-13,-22],[0,-52],[13,-22],[19,-34],[25,-13],[31,-24],[37,-6],[43,-14],[48,0]].map(function(p){return [cx+p[0],by+p[1]];});
+    o+=path(poly(P)+" Q"+(cx+20)+" "+(by+6)+" "+(cx+10)+" "+(by+25)+" L"+(cx-10)+" "+(by+25)+" Q"+(cx-20)+" "+(by+6)+" "+(cx-48)+" "+by+" Z",EN)+label(cx,150,"Face labiale (tablier)");
+    o+=path("M186 "+by+" L212 "+by+" L208 "+(by+18)+" L182 "+(by+18)+" Z",RO)+path("M184 "+by+" Q190 "+(by-24)+" 192 "+(by-48)+" Q202 "+(by-22)+" 216 "+(by+20)+" Q206 "+(by+12)+" 206 "+by+" Z",EN);
+    return o+label(200,150,"Profil");
+  }
+  // poisson-scie : dent du rostre, sans couronne ni racine ; coupe avec le sillon du bord arriere
+  function rostre(){
+    var o=path("M44 128 Q48 66 74 18 Q94 66 92 128 Q68 136 44 128 Z",RO), k;
+    o+=path("M84 126 Q86 76 77 34",'none','stroke-width="0.9"');
+    for(k=0;k<3;k++) o+=line(54+k*9,124,63+k*5,74-k*6,0.7,"#8A6A45");
+    o+=label(70,152,"Vue de dessus")+path("M170 84 Q176 70 198 72 L216 77 Q206 84 216 91 L198 96 Q176 98 170 84 Z",RO);
+    return o+label(194,152,"Coupe");
+  }
   function svg(inner,lbl){
     return '<svg viewBox="0 0 240 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+lbl+'">'+inner+'</svg>';
   }
@@ -157,6 +179,8 @@ export const DRAW = (function(){
     else if(d.type==="pave") inner=pave(d);
     else if(d.type==="raie") inner=raie(d);
     else if(d.type==="squatina") inner=squatina(d);
+    else if(d.type==="nourrice") inner=nourrice();
+    else if(d.type==="rostre") inner=rostre();
     else if(d.type==="lame") inner=lame(d,70,110)+lameProfile(d,196,110)+label(70,172,"Face")+label(196,172,"Profil");
     else inner=face(d,70,108)+profile(d,196,108)+label(70,172,"Face linguale")+label(196,172,"Profil");
     return svg(inner,"Dessin schématique de "+sp.nom);
@@ -166,7 +190,6 @@ export const DRAW = (function(){
 const DP = {
  acutissima:{h:82,w:24,cus:1,cs:6,stri:1,root:"U",sig:1},
  araloselachus:{h:74,w:34,cus:1,cs:8,root:"U",sig:0.6,thick:0.4,conc:0.16},
- taurus:{h:80,w:25,cus:1,cs:6,root:"U",sig:1},
  odontaspis:{h:72,w:27,cus:2,cs:6,root:"U",sig:0.7},
  mitsukurina:{h:84,w:19,cus:0,stri:2,root:"U",sig:1.6,bend:1},
  striatolamia:{h:82,w:24,cus:1,cs:6,stri:2,root:"U",sig:1},
@@ -189,78 +212,106 @@ const DP = {
  hybodus:{type:"hybo"},
  sphenodus:{h:86,w:22,root:"massif",sig:0.5,thick:0.5},
  squatina:{type:"squatina"},
+ ginglymostoma:{type:"nourrice"},
+ pristis:{type:"rostre"},
  ptychodus:{type:"pave"},
  raies:{type:"raie"}
 };
 
+// auteur : celui de l'espece, entre parentheses si elle a change de genre depuis ; genre : auteur du ou des genres, pour les entrees sans nom d'espece.
+// preuve : [niveau, lieux, source] ; landes, aquitaine (Gironde, Pyrenees-Atlantiques) ou non (pas citee en Aquitaine dans les articles consultes) ; detail dans ESPECES_LANDES.md (hors depot).
+// Ginglymostoma et Pristis : absents du classement par photo (TAXONS de donnees.js).
+// Dates d'Agassiz : celles des planches quand elles ont paru avant le texte de 1843 (Cahuzac et al. 2007).
 export const SP = [
- {id:"acutissima", nom:"Carcharias acutissima", com:"Requin-taureau fossile", forme:["aiguille"], bords:["lisse"], den:["une"], ling:["striee"], taille:["s","m"],
+ {id:"acutissima", nom:"Carcharias acutissima", com:"Requin-taureau fossile", auteur:"(Agassiz, 1843)", forme:["aiguille"], bords:["lisse"], den:["une"], ling:["striee"], taille:["s","m"],
   crit:["Couronne fine et élancée, profil en S","Une paire de petits denticules pointus","Fines stries sur la base de la face linguale","Racine haute en U, protubérance linguale"],
   conf:["Araloselachus cuspidatus : face linguale lisse, couronne plus robuste","Mitsukurina lineata : pas de denticules, stries plus hautes"],
-  ou:"Très courante dans les faluns miocènes d'Aquitaine, de Touraine et d'Anjou.", taille_txt:"1 à 3,5 cm"},
- {id:"araloselachus", nom:"Araloselachus cuspidatus", com:"Grand requin-taureau", forme:["aiguille","triangle"], bords:["lisse"], den:["une"], ling:["lisse"], taille:["s","m"],
+  ou:"Très courante dans les faluns miocènes d'Aquitaine, de Touraine et d'Anjou.", taille_txt:"1 à 3,5 cm",
+  preuve:["landes","Villeneuve-de-Marsan, Dax, Clermont, Bastennes, Mimbaste, Saugnac","Priem 1912, 1914, sous le nom Odontaspis contortidens"]},
+ {id:"araloselachus", nom:"Araloselachus cuspidatus", com:"Grand requin-taureau", auteur:"(Agassiz, 1843)", forme:["aiguille","triangle"], bords:["lisse"], den:["une"], ling:["lisse"], taille:["s","m"],
   crit:["Couronne robuste, plus large que chez C. acutissima","Faces lisses, sans stries","Une paire de denticules trapus","Grande taille pour un requin-taureau"],
   conf:["Carcharias acutissima : face linguale striée","Cosmopolitodus hastalis : pas de denticules, couronne plate"],
-  ou:"Oligocène et Miocène, surtout dans le Bassin aquitain.", taille_txt:"2 à 5 cm"},
- {id:"taurus", nom:"Carcharias taurus", com:"Requin-taureau actuel", forme:["aiguille"], bords:["lisse"], den:["une","plusieurs"], ling:["lisse"], taille:["s","m"],
-  crit:["Couronne fine en aiguille, profil en S","Une à deux paires de denticules","Face linguale lisse ou à peine striée"],
-  conf:["Carcharias acutissima : stries linguales nettes","Odontaspis : denticules plus nombreux"],
-  ou:"Surtout Pliocène ; certains auteurs regroupent sous ce nom des formes miocènes.", taille_txt:"1 à 4 cm"},
- {id:"odontaspis", nom:"Odontaspis sp.", com:"Requin féroce", forme:["aiguille"], bords:["lisse"], den:["plusieurs"], ling:["lisse"], taille:["s","m"],
+  ou:"Oligocène et Miocène, surtout dans le Bassin aquitain.", taille_txt:"2 à 5 cm",
+  preuve:["landes","Villeneuve-de-Marsan, Mont-de-Marsan, Narrosse, Sort, Clermont","Priem 1912, 1914, sous le nom Odontaspis cuspidata"]},
+ {id:"odontaspis", nom:"Odontaspis sp.", com:"Requin féroce", genre:"Agassiz, 1838", forme:["aiguille"], bords:["lisse"], den:["plusieurs"], ling:["lisse"], taille:["s","m"],
   crit:["Couronne fine et pointue","Deux paires de denticules ou plus","Faces lisses"],
   conf:["Requins-taureaux (Carcharias) : en général une seule paire de denticules"],
-  ou:"Oligocène à Pliocène, moins courant que les Carcharias.", taille_txt:"1 à 3 cm"},
- {id:"mitsukurina", nom:"Mitsukurina lineata", com:"Requin-lutin fossile", forme:["aiguille"], bords:["lisse"], den:["aucun"], ling:["striee"], taille:["s"],
+  ou:"Oligocène à Pliocène, moins courant que les Carcharias.", taille_txt:"1 à 3 cm",
+  preuve:["aquitaine","Mérignac (Gironde), Orthez (Pyrénées-Atlantiques)","Priem 1914"]},
+ {id:"mitsukurina", nom:"Mitsukurina lineata", com:"Requin-lutin fossile", auteur:"(Probst, 1879)", forme:["aiguille"], bords:["lisse"], den:["aucun"], ling:["striee"], taille:["s"],
   crit:["Couronne très fine, en crochet de profil","Aucun denticule (ou minuscules)","Plis linguaux forts, montant haut sur la couronne"],
   conf:["Carcharias acutissima : denticules présents, stries basses","Scapanorhynchus (Crétacé) : très proche, autre époque"],
-  ou:"Miocène européen ; rare dans les gisements.", taille_txt:"1 à 2,5 cm"},
- {id:"isurus", nom:"Isurus sp.", com:"Mako", forme:["aiguille","triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["s","m"],
+  ou:"Miocène européen ; rare dans les gisements.", taille_txt:"1 à 2,5 cm",
+  preuve:["non","Citée dans le Vaucluse (Mazan), dans des dépôts de mer profonde","Vialle et al. 2011"]},
+ {id:"isurus", nom:"Isurus sp.", com:"Mako", genre:"Rafinesque, 1810", forme:["aiguille","triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["s","m"],
   crit:["Pas de denticules latéraux","Faces lisses, face labiale plate","Pointe légèrement retournée vers l'extérieur (antérieures)","Racine en U plus massive que chez les requins-taureaux"],
   conf:["Requins-taureaux : denticules (parfois cassés : regarder les coins de la base)","Cosmopolitodus hastalis : couronne plus large et plate"],
-  ou:"Oligocène à actuel ; fréquent au Miocène.", taille_txt:"1 à 5 cm"},
- {id:"hastalis", nom:"Cosmopolitodus hastalis", com:"Mako géant (aussi Carcharodon hastalis)", forme:["triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["s","m","l"],
+  ou:"Oligocène à actuel ; fréquent au Miocène.", taille_txt:"1 à 5 cm",
+  preuve:["landes","Villeneuve-de-Marsan, Mont-de-Marsan, Mimbaste, Saugnac, Sort","Priem 1912, 1914, sous le nom Oxyrhina desori"]},
+ {id:"hastalis", nom:"Cosmopolitodus hastalis", com:"Mako géant (aussi Carcharodon hastalis)", auteur:"(Agassiz, 1838)", forme:["triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["s","m","l"],
   crit:["Couronne large, triangulaire et plate","Bords lisses, sans denticules","Face labiale très plate"],
   conf:["Isurus : couronne plus étroite","Carcharodon carcharias : bords crénelés"],
-  ou:"Miocène et Pliocène, assez courant dans les faluns.", taille_txt:"2 à 7 cm"},
- {id:"megalodon", nom:"Otodus megalodon", com:"Mégalodon", forme:["triangle"], bords:["fin"], den:["aucun"], ling:["lisse"], taille:["m","l"],
+  ou:"Miocène et Pliocène, assez courant dans les faluns.", taille_txt:"2 à 7 cm",
+  preuve:["landes","Castelnau-Chalosse, Clermont, Bastennes, Mimbaste, Sort","Cahuzac et al. 2007 ; Priem 1912, 1914"]},
+ {id:"megalodon", nom:"Otodus megalodon", com:"Mégalodon", auteur:"(Agassiz, 1835)", forme:["triangle"], bords:["fin"], den:["aucun"], ling:["lisse"], taille:["m","l"],
   crit:["Très grand triangle épais","Crénelures fines et régulières","Collet (bande en chevron) entre couronne et racine côté lingual","Adultes sans denticules"],
   conf:["Otodus chubutensis : denticules latéraux crénelés","Carcharodon carcharias : crénelures grossières, pas de collet"],
-  ou:"Miocène moyen à Pliocène ; rare et recherché.", taille_txt:"5 à 18 cm"},
- {id:"chubutensis", nom:"Otodus chubutensis", com:"Ancêtre du mégalodon", forme:["triangle"], bords:["fin"], den:["une"], ling:["lisse"], taille:["m","l"],
+  ou:"Miocène moyen à Pliocène ; rare et recherché.", taille_txt:"5 à 18 cm",
+  preuve:["landes","Gaillères, Narrosse, Sort, Clermont, Bastennes","Cahuzac et al. 2007 ; Priem 1912, 1914"]},
+ {id:"chubutensis", nom:"Otodus chubutensis", com:"Ancêtre du mégalodon", auteur:"(Ameghino, 1901)", forme:["triangle"], bords:["fin"], den:["une"], ling:["lisse"], taille:["m","l"],
   crit:["Grand triangle à crénelures fines","Petits denticules latéraux, souvent crénelés eux aussi","Collet lingual comme le mégalodon"],
   conf:["Otodus megalodon : pas de denticules chez l'adulte"],
-  ou:"Miocène inférieur et moyen.", taille_txt:"4 à 10 cm"},
- {id:"parotodus", nom:"Parotodus benedenii", com:"Requin à fausse dent de mako", forme:["triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["m","l"],
+  ou:"Miocène inférieur et moyen.", taille_txt:"4 à 10 cm",
+  preuve:["non","Peut-être sous un nom ancien : grandes dents à denticules citées à Dax, La Réole et Saint-Médard-en-Jalles","Priem 1912, 1914, sous les noms Carcharodon angustidens et C. polygyrus"]},
+ {id:"parotodus", nom:"Parotodus benedenii", com:"Requin à fausse dent de mako", auteur:"(Le Hon, 1871)", forme:["triangle"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["m","l"],
   crit:["Couronne triangulaire et lisse","Racine très épaisse et bombée côté lingual"],
   conf:["Cosmopolitodus hastalis : racine plus fine"],
-  ou:"Miocène et Pliocène ; rare.", taille_txt:"3 à 7 cm"},
- {id:"hemipristis", nom:"Hemipristis serra", com:"Requin à dents en scie", forme:["lame","aiguille"], bords:["gros","lisse"], den:["aucun","plusieurs"], ling:["lisse"], taille:["s","m"],
+  ou:"Miocène et Pliocène ; rare.", taille_txt:"3 à 7 cm",
+  preuve:["non","Absente des articles consultés","Priem 1912, 1914 ; Cahuzac et al. 2007 ; Vialle et al. 2011"]},
+ {id:"hemipristis", nom:"Hemipristis serra", com:"Requin à dents en scie", auteur:"Agassiz, 1835", forme:["lame","aiguille"], bords:["gros","lisse"], den:["aucun","plusieurs"], ling:["lisse"], taille:["s","m"],
   crit:["Dents supérieures courbées, à grosses dents de scie","Pointe souvent lisse","Dents inférieures fines, à bords lisses et petites pointes à la base"],
   conf:["Galeocerdo : crénelures plus fines, encoche nette"],
-  ou:"Miocène, courant dans les faluns.", taille_txt:"1 à 4 cm"},
- {id:"galeocerdo", nom:"Galeocerdo aduncus", com:"Requin-tigre fossile", forme:["lame"], bords:["fin","gros"], den:["aucun"], ling:["lisse"], taille:["s"],
+  ou:"Miocène, courant dans les faluns.", taille_txt:"1 à 4 cm",
+  preuve:["landes","Saint-Jean-de-Marsacq ; aussi en Gironde","Priem 1914 ; Cahuzac et al. 2007"]},
+ {id:"galeocerdo", nom:"Galeocerdo aduncus", com:"Requin-tigre fossile", auteur:"Agassiz, 1843", forme:["lame"], bords:["fin","gros"], den:["aucun"], ling:["lisse"], taille:["s"],
   crit:["Dent large, oblique, avec une encoche marquée","Talon arrière crénelé plus grossièrement","Racine basse et large"],
   conf:["Hemipristis serra : pointe lisse, dentelure plus irrégulière","Squalicorax (Crétacé) : forme voisine"],
-  ou:"Oligocène et Miocène (à l'Éocène, formes voisines : Galeocerdo latidens, Physogaleus).", taille_txt:"1 à 2,5 cm"},
- {id:"carcharhinus", nom:"Carcharhinus sp.", com:"Requin gris, requin-bouledogue", forme:["triangle","aiguille"], bords:["fin","lisse"], den:["aucun"], ling:["lisse"], taille:["s"],
+  ou:"Oligocène et Miocène (à l'Éocène, formes voisines : Galeocerdo latidens, Physogaleus).", taille_txt:"1 à 2,5 cm",
+  preuve:["landes","Villeneuve-de-Marsan, Dax, Heugas, Clermont","Priem 1912"]},
+ {id:"carcharhinus", nom:"Carcharhinus sp.", com:"Requin gris, requin-bouledogue", genre:"Blainville, 1816", forme:["triangle","aiguille"], bords:["fin","lisse"], den:["aucun"], ling:["lisse"], taille:["s"],
   crit:["Supérieures : triangle large, finement crénelé","Inférieures : pointe étroite, souvent lisse","Racine basse, sillon central"],
   conf:["Negaprion (requin citron) : dents du bas presque identiques, présence dans les Landes non confirmée","Galeocerdo : encoche marquée","Carcharodon : plus grand et plus épais"],
-  ou:"Miocène et Pliocène.", taille_txt:"1 à 2,5 cm"},
- {id:"alopias", nom:"Alopias sp.", com:"Requin-renard", forme:["triangle","lame"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["xs","s"],
+  ou:"Miocène et Pliocène.", taille_txt:"1 à 2,5 cm",
+  preuve:["landes","Clermont, Baudignan, Saint-Paul-lès-Dax","Priem 1914, sous le nom Carcharias (Aprionodon)"]},
+ {id:"alopias", nom:"Alopias sp.", com:"Requin-renard", genre:"Rafinesque, 1810", forme:["triangle","lame"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["xs","s"],
   crit:["Petite dent triangulaire, souvent inclinée","Bords lisses","Racine à échancrure profonde"],
   conf:["Isurus juvéniles : couronne plus élancée"],
-  ou:"Miocène et Pliocène.", taille_txt:"0,5 à 1,5 cm"},
- {id:"hexanchides", nom:"Notorynchus, Hexanchus", com:"Requins-vaches (Hexanchidés)", forme:["peigne"], bords:["lisse","fin"], den:["plusieurs"], ling:["lisse"], taille:["xs","s"],
+  ou:"Miocène et Pliocène.", taille_txt:"0,5 à 1,5 cm",
+  preuve:["non","Citée dans le Vaucluse (Mazan, Cabrières-d'Aigues)","Vialle et al. 2011"]},
+ {id:"hexanchides", nom:"Notorynchus, Hexanchus", com:"Requins-vaches (Hexanchidés)", genre:"Notorynchus : Ayres, 1855 ; Hexanchus : Rafinesque, 1810", forme:["peigne"], bords:["lisse","fin"], den:["plusieurs"], ling:["lisse"], taille:["xs","s"],
   crit:["Dents en peigne : plusieurs pointes alignées","Bord avant parfois finement crénelé","Racine longue et plate"],
   conf:["Hybodontes : pointes striées, époque plus ancienne"],
-  ou:"Paléogène à actuel ; Notorynchus primigenius est courant au Miocène.", taille_txt:"0,5 à 2,5 cm"},
- {id:"squatina", nom:"Squatina sp.", com:"Ange de mer", forme:["aiguille"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["xs"],
+  ou:"Paléogène à actuel ; Notorynchus primigenius est courant au Miocène.", taille_txt:"0,5 à 2,5 cm",
+  preuve:["landes","Notorynchus primigenius : Saugnac, Saint-Paul-lès-Dax","Priem 1912, 1914, sous le nom Notidanus primigenius"]},
+ {id:"squatina", nom:"Squatina sp.", com:"Ange de mer", genre:"Duméril, 1806", forme:["aiguille"], bords:["lisse"], den:["aucun"], ling:["lisse"], taille:["xs"],
   crit:["Très petite pointe sur une base large","Prolongement en « tablier » côté labial","Racine plate"],
   conf:["Petites dents de requins-taureaux : racine en U, sans tablier"],
-  ou:"Du Crétacé à l'actuel ; à chercher au tamis.", taille_txt:"moins de 1 cm"},
- {id:"raies", nom:"Myliobatis, Aetobatus", com:"Raies-aigles (plaques dentaires)", forme:["pave"], bords:[], den:[], ling:[], taille:["s","m","l"],
+  ou:"Du Crétacé à l'actuel ; à chercher au tamis.", taille_txt:"moins de 1 cm",
+  preuve:["aquitaine","Salles (Gironde), Orthez (Pyrénées-Atlantiques)","Priem 1914"]},
+ {id:"ginglymostoma", nom:"Ginglymostoma delfortriei", com:"Requin-nourrice fossile", auteur:"Daimeries, 1889", forme:["peigne","triangle"], bords:["lisse"], den:["plusieurs"], ling:["lisse"], taille:["xs","s"],
+  crit:["Petite dent basse et large","Pointe centrale courte, plusieurs petites pointes de chaque côté","Prolongement en « tablier » côté labial"],
+  conf:["Squatina : une seule pointe, base sans petites pointes","Hemipristis serra : dent plus haute, courbée, sans tablier"],
+  ou:"Miocène d'Aquitaine, de l'Hérault et du bassin du Rhône.", taille_txt:"moins de 1,5 cm",
+  preuve:["aquitaine","Décrite de Léognan ; Saucats, Cestas (Gironde)","Cahuzac et al. 2007 ; Priem 1914"]},
+ {id:"pristis", nom:"Pristis aquitanicus", com:"Poisson-scie (dents du rostre)", auteur:"Delfortrie, 1872", forme:["aiguille"], bords:["lisse"], den:["aucun"], ling:[], taille:["s","m"],
+  crit:["Longue pointe aplatie, sans couronne ni racine distinctes","Pas d'émail brillant","Bord arrière souvent creusé d'un sillon"],
+  conf:["Aiguillons de raies : bords à petites dents de scie","Dents de requins : couronne brillante et racine mate"],
+  ou:"Miocène d'Aquitaine et de l'Hérault ; c'est une raie, pas un requin.", taille_txt:"quelques cm",
+  preuve:["aquitaine","Décrite de Léognan ; Pessac (Gironde)","Cahuzac et al. 2007 ; Priem 1912"]},
+ {id:"raies", nom:"Myliobatis, Aetobatus", com:"Raies-aigles (plaques dentaires)", genre:"Myliobatis : Cuvier, 1816 ; Aetobatus : Blainville, 1816", forme:["pave"], bords:[], den:[], ling:[], taille:["s","m","l"],
   crit:["Dents plates juxtaposées en plaque","Souvent isolées en petits pavés hexagonaux","Face inférieure à fines lamelles"],
   conf:["Ptychodus : crêtes transversales, Crétacé"],
-  ou:"Éocène à actuel, courant dans les faluns.", taille_txt:"quelques mm à plusieurs cm"}
+  ou:"Éocène à actuel, courant dans les faluns.", taille_txt:"quelques mm à plusieurs cm",
+  preuve:["landes","Rimbez, Clermont, Sort, Saint-Avit","Priem 1912, 1914"]}
 ];
 SP.forEach(sp => { sp.d = DP[sp.id] || {}; });

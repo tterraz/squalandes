@@ -6,3 +6,9 @@ export function el(tag, attrs = {}, ...fils) {
   for (const [k, v] of Object.entries(attrs)) if (k === "texte") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
   e.append(...fils.filter(Boolean)); return e;
 }
+/** Fenetre de saisie quittee par son bouton, Echap ou « precedent » : demande confirmation si `modifiee()`. `target` : le choix de fichier annule remonte aussi un `cancel`. */
+export function garderSaisie(fenetre, bouton, modifiee, question) {
+  const accord = () => !fenetre.open || !modifiee() || confirm(question);
+  bouton.onclick = () => { if (accord()) fenetre.close(); };
+  fenetre.oncancel = e => { if (e.target === fenetre && !accord()) e.preventDefault(); };
+}

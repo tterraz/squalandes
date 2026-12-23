@@ -1,21 +1,21 @@
 // Fiches A4 des dents : saisie, enregistrement sur l'appareil (IndexedDB), affichage et impression.
-import {$, el} from "./dom.js";
+import {$, el, garderSaisie} from "./dom.js";
 import {rappeler} from "./sauvegarde.js";
 import {FICHES} from "./base.js";
 import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
 import {SP} from "./fiches.js";
 import {imageFiche, partager} from "./partage.js";
-import {lire as lireVues, poser, vider} from "./retouche.js";
+import {etat as etatVues, lire as lireVues, poser, vider} from "./retouche.js";
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const AGE = "Miocène", DUREE = "env. 23 à 5 millions d'années";
 const VUES = {labiale: "Face labiale", profil: "Profil", linguale: "Face linguale", inconnue: "Vue de la dent"};
-// Ordre et famille par genre ; auteur par espece (modifiable dans la saisie : les dates d'Agassiz varient selon les sources)
+// Ordre et famille par genre ; auteur par espece (dans fiches.js ; modifiable dans la saisie)
 const L = "Lamniformes", C = "Carcharhiniformes", CLASSEMENT = {Carcharias: [L, "Odontaspididés"], Araloselachus: [L, "Odontaspididés"], Odontaspis: [L, "Odontaspididés"], Striatolamia: [L, "Famille discutée"], Mitsukurina: [L, "Mitsukurinidés"],
   Scapanorhynchus: [L, "Mitsukurinidés"], Isurus: [L, "Lamnidés"], Cosmopolitodus: [L, "Lamnidés"], Carcharodon: [L, "Lamnidés"], Otodus: [L, "Otodontidés"], Cretolamna: [L, "Otodontidés"], Parotodus: [L, "Otodontidés"], Cretoxyrhina: [L, "Cretoxyrhinidés"],
   Squalicorax: [L, "Anacoracidés"], Alopias: [L, "Alopiidés"], Hemipristis: [C, "Hémigaléidés"], Galeocerdo: [C, "Galeocerdonidés"], Carcharhinus: [C, "Carcharhinidés"], Notorynchus: ["Hexanchiformes", "Hexanchidés"], Hybodus: ["Hybodontiformes", "Hybodontidés"],
-  Sphenodus: ["Synechodontiformes", "Orthacodontidés"], Squatina: ["Squatiniformes", "Squatinidés"], Ptychodus: ["Ordre discuté", "Ptychodontidés"], Myliobatis: ["Myliobatiformes", "Myliobatidés, Aetobatidés"]};
-const AUTEUR = {"Carcharias acutissima": "(Agassiz, 1843)", "Araloselachus cuspidatus": "(Agassiz, 1843)", "Carcharias taurus": "Rafinesque, 1810", "Mitsukurina lineata": "(Probst, 1879)", "Striatolamia macrota": "(Agassiz, 1843)", "Cosmopolitodus hastalis": "(Agassiz, 1838)",
-  "Carcharodon carcharias": "(Linnaeus, 1758)", "Otodus megalodon": "(Agassiz, 1835)", "Otodus chubutensis": "(Ameghino, 1901)", "Otodus obliquus": "Agassiz, 1838", "Cretoxyrhina mantelli": "(Agassiz, 1835)", "Parotodus benedenii": "(Le Hon, 1871)", "Hemipristis serra": "Agassiz, 1835", "Galeocerdo aduncus": "Agassiz, 1835"};
+  Sphenodus: ["Synechodontiformes", "Orthacodontidés"], Squatina: ["Squatiniformes", "Squatinidés"], Ginglymostoma: ["Orectolobiformes", "Ginglymostomatidés"], Pristis: ["Rajiformes", "Pristidés"], Ptychodus: ["Ordre discuté", "Ptychodontidés"], Myliobatis: ["Myliobatiformes", "Myliobatidés, Aetobatidés"]};
+// especes retirees de la liste, encore possibles dans d'anciennes fiches
+const AUTEUR = {...Object.fromEntries(SP.map(s => [s.nom, s.auteur])), "Carcharias taurus": "Rafinesque, 1810", "Striatolamia macrota": "(Agassiz, 1843)", "Carcharodon carcharias": "(Linnaeus, 1758)", "Otodus obliquus": "Agassiz, 1838", "Cretoxyrhina mantelli": "(Agassiz, 1835)"};
 const espece = nom => SP.find(s => s.nom === nom) || {com: "", crit: [], conf: []};
 
 // ---- Dates « AAAA-MM-JJ » : jamais converties en heure universelle, qui changerait de jour
@@ -40,17 +40,19 @@ export async function reduite(fichier) {
 }
 
 // ---- Saisie
-let courante = null; const S = $("saisie"), CHAMPS = ["espece", "auteur", "position", "hauteur", "largeur", "etat", "commune", "departement", "gps", "date", "observe", "remarques"];
+let courante = null, depart = ""; const S = $("saisie"), CHAMPS = ["espece", "auteur", "position", "hauteur", "largeur", "etat", "commune", "departement", "gps", "date", "observe", "remarques"];
 S.espece.append(...SP.map(s => el("option", {value: s.nom, texte: s.nom})));
 S.espece.onchange = () => { S.auteur.value = AUTEUR[S.espece.value] || ""; };
+const etat = () => JSON.stringify([CHAMPS.map(k => S[k].value), S.cf.checked, S.terrain.files.length, !!courante.terrain, etatVues()]);
 /** Ouvre la saisie ; `f` : valeurs de depart (fiche nouvelle ou enregistree) */
 export function saisir(f) {
+  if (f.espece && ![...S.espece.options].some(o => o.value === f.espece)) S.espece.append(el("option", {value: f.espece, texte: f.espece}));   // espece retiree de la liste depuis
   courante = {auteur: AUTEUR[f.espece] || "", ...f}; Object.assign(courante, "gisement" in f ? lieu(f) : dernier()); for (const k of CHAMPS) S[k].value = courante[k] ?? ""; S.cf.checked = !!courante.cf; S.terrain.value = ""; $("saisieErr").textContent = "";
-  poser(courante.vues); montrerTerrain(); $("dlgSaisie").showModal(); proposer(S, $("lieux"));
+  poser(courante.vues); montrerTerrain(); $("dlgSaisie").showModal(); proposer(S, $("lieux")); depart = etat();
 }
 function montrerTerrain() { const z = $("terrainActuel"); z.hidden = !courante.terrain; if (courante.terrain) z.querySelector("img").src = courante.terrain; }
 $("terrainOter").onclick = () => { delete courante.terrain; montrerTerrain(); }; $("dlgSaisie").addEventListener("close", vider);
-nommer(S.departement); $("saisieNon").onclick = () => $("dlgSaisie").close();
+nommer(S.departement); garderSaisie($("dlgSaisie"), $("saisieNon"), () => etat() !== depart, "Quitter sans enregistrer ? Ce que vous avez changé dans cette fiche sera perdu.");
 S.onsubmit = async e => {
   e.preventDefault(); $("saisieOk").disabled = true;
   try {

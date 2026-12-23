@@ -143,11 +143,12 @@ function references(sp) {
   return el("div", {class: "refs"}, ...v.map(r => el("figure", {}, el("img", {src: "references/" + r.f, width: r.l, height: r.h, alt: `${r.lot ? "Dents" : "Dent"} de musée : ${r.nom}`, loading: "lazy"}),
     el("figcaption", {}, el("em", {texte: r.nom}), r.epoque ? ", " + r.epoque : "", el("a", {href: r.url, target: "_blank", rel: "noopener", texte: `${r.auteur} (${r.musee}), ${r.licence}, ${r.lot ? "recadrée" : "détourée"}`})))));
 }
+const PREUVE = {landes: "Citée dans les Landes", aquitaine: "Citée en Aquitaine, pas dans les Landes", non: "Non citée en Aquitaine"};
 function ouvrir(sp) {
   const ligne = (a, b) => el("tr", {}, el("th", {scope: "row", texte: a}), el("td", {texte: b})), liste = v => el("ul", {}, ...v.map(t => el("li", {texte: t}))), dessin = el("div", {class: "dessin"});
   dessin.innerHTML = DRAW(sp); dessin.append(el("p", {texte: "Dessin schématique, pas à l'échelle"})); const car = ["forme", "bords", "den", "ling"].flatMap(k => sp[k].map(v => LBL[k][v]).filter(Boolean));
   $("fiche").replaceChildren(el("div", {class: "top"}, el("div", {}, el("h2", {id: "dlgTitle", texte: sp.nom}), el("p", {class: "cm", texte: sp.com})), el("button", {type: "button", class: "btn close", texte: "Fermer", onclick: () => $("dlg").close()})), dessin, el("h3", {texte: "Photos de musées"}), references(sp), statut(sp),
-    el("table", {}, el("tbody", {}, ligne("Taille", sp.taille_txt), ligne("En France", sp.ou), car.length && ligne("Caractères", car.join(" · ")))),
+    el("table", {}, el("tbody", {}, sp.auteur ? ligne("Auteur", sp.auteur) : ligne(sp.genre.includes(";") ? "Auteurs des genres" : "Auteur du genre", sp.genre), ligne("Taille", sp.taille_txt), ligne("En France", sp.ou), ligne(PREUVE[sp.preuve[0]], `${sp.preuve[1]} (${sp.preuve[2]})`), car.length && ligne("Caractères", car.join(" · ")))),
     el("h3", {texte: "Critères clés"}), liste(sp.crit), el("h3", {texte: "À ne pas confondre"}), liste(sp.conf), el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", texte: "Créer une fiche avec cette espèce", onclick: () => nouvelleFiche(sp.nom)}))); $("dlg").showModal();
 }
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };

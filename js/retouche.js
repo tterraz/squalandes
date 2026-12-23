@@ -53,6 +53,8 @@ export function poser(vues) {
   vider(); for (const {face, url} of vues) { const v = carte(face); charger(v, url).catch(() => { v.echec = true; v.etat.textContent = "Photo illisible."; }); } compter();
 }
 export function vider() { for (const v of cartes) v.tour = -1; cartes = []; $("vuesFiche").textContent = ""; }
+/** Etat des photos, pour savoir si la saisie a change depuis son ouverture */
+export const etat = () => cartes.map(v => [v.choix.value, v.url, angle(v), !!v.enCours]);
 /** Photos a enregistrer, dans l'ordre labiale, profil, linguale ; l'image n'est recalculee que si elle a ete tournee */
 export function lire() {
   if (cartes.some(v => v.enCours)) throw new Error("une photo est encore en cours de détourage.");
