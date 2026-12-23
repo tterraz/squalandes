@@ -6,7 +6,6 @@ Composants de tiers livres avec l'application
 Classeur (js/donnees.js) appris sur des photos de collections publiees par GBIF, dont environ 30 % en CC BY-NC ; ces photos ne sont pas livrees, sauf celles de references/ ci-dessous, toutes en CC0 ou CC BY.
 Photos de references/ : detourees ou recadrees, et reduites. CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/ ; CC0 : https://creativecommons.org/publicdomain/zero/1.0/
   araloselachus_1.jpg : Lamna cuspidata (Agassiz, 1843), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039413040
-  taurus_1.jpg : Odontaspis taurus (Rafinesque, 1810), Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039398385
   odontaspis_1.jpg : Odontaspis Agassiz, 1838, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039388086
   odontaspis_2.jpg : Odontaspis Agassiz, 1838, National Museum of Natural History Luxembourg (MNHNL), CC BY 4.0, https://www.gbif.org/occurrence/1891363726
   isurus_1.jpg : Isurus desori Sismonda, 1849, Michael Brett-Surman (USNM), CC0, https://www.gbif.org/occurrence/1317042076

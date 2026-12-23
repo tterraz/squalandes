@@ -1,4 +1,5 @@
 // Page servie depuis l'appareil. Changer VERSION a chaque livraison, ici et dans js/horsligne.js ; les gros fichiers (cache dents-gros-1) restent.
+// Petite correction sans changer de version : augmenter la revision, les appareils rechargent alors la page dans le meme cache. Revision : 12.1
 const VERSION = "dents-page-12", GARDES = [VERSION, "dents-gros-1"];
 const PAGE = ["./", "index.html", "css/style.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "lib/ort.wasm.min.mjs", "lib/ort-wasm-simd-threaded.mjs",
   ...["app", "dom", "dex", "base", "lieux", "trouvailles", "controle", "fiche", "retouche", "retour", "partage", "sauvegarde", "horsligne", "travailleur", "image", "orientation", "criteres", "bords", "echelle", "reseaux", "fusion", "donnees", "references", "fiches"].map(n => `js/${n}.js`),
