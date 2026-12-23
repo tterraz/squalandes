@@ -1,4 +1,4 @@
-// Fiche partagee en image : la page A4 est dessinee telle quelle (SVG contenant le HTML), puis donnee au menu de partage du telephone.
+// Menu de partage du telephone. Fiche partagee en image : la page A4 est dessinee telle quelle (SVG contenant le HTML), puis donnee au menu de partage du telephone.
 import {el} from "./dom.js";
 const L = 794, H = 1122, ZOOM = 2;
 let css = null;
@@ -14,9 +14,9 @@ export async function imageFiche(a4) {
   const t = el("canvas", {width: L * ZOOM, height: H * ZOOM}), x = t.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, t.width, t.height); x.drawImage(i, 0, 0, t.width, t.height);
   return new Promise((ok, non) => t.toBlob(v => v ? ok(v) : non(new Error("image impossible")), "image/jpeg", .9));
 }
-/** Ouvre le menu de partage ; a defaut, enregistre l'image. Rend ce qui a ete fait, ou "" si l'utilisateur a renonce */
+/** Ouvre le menu de partage ; a defaut, enregistre le fichier. Rend "partage", "abandon" ou "enregistre" */
 export async function partager(blob, nom, titre) {
-  const f = new File([blob], nom, {type: "image/jpeg"});
-  if (navigator.canShare?.({files: [f]})) try { await navigator.share({files: [f], title: titre}); return ""; } catch (e) { if (e.name === "AbortError") return ""; if (e.name !== "NotAllowedError") throw e; }
-  const u = URL.createObjectURL(f); el("a", {href: u, download: nom}).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return "Image de la fiche enregistrée dans les téléchargements.";
+  const f = new File([blob], nom, {type: blob.type});
+  if (navigator.canShare?.({files: [f]})) try { await navigator.share({files: [f], title: titre}); return "partage"; } catch (e) { if (e.name === "AbortError") return "abandon"; if (e.name !== "NotAllowedError") throw e; }
+  const u = URL.createObjectURL(f); el("a", {href: u, download: nom}).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return "enregistre";
 }

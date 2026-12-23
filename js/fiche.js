@@ -88,7 +88,7 @@ export async function montrer(f) {
   const a = page(f), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});
   // l'image est prete avant l'appui : le menu de partage ne s'ouvre que juste apres un geste
   let image = null; const partage = b("Partager", async () => {
-    partage.disabled = true; try { image ??= imageFiche(a); avis.textContent = await partager(await image, nomFichier(f), document.title); } catch (e) { image = null; avis.textContent = "Partage impossible : " + e.message; } finally { partage.disabled = false; }
+    partage.disabled = true; try { image ??= imageFiche(a); avis.textContent = await partager(await image, nomFichier(f), document.title) === "enregistre" ? "Image de la fiche enregistrée dans les téléchargements." : ""; } catch (e) { image = null; avis.textContent = "Partage impossible : " + e.message; } finally { partage.disabled = false; }
   }, true);
   z.replaceChildren(el("div", {class: "rang outils"}, b("Imprimer ou enregistrer en PDF", () => print(), true), partage, b("Modifier", () => { fermer(); saisir(f); }), b("Supprimer", async () => { if (confirm("Supprimer cette fiche ?")) { await oter(f.id); fermer(); compter(); } }), b("Fermer", fermer)), avis, a);
   for (const d of document.querySelectorAll("dialog[open]")) d.close(); z.hidden = false; document.body.classList.add("lecture"); scrollTo(0, 0); await Promise.all([...a.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
@@ -100,11 +100,12 @@ addEventListener("resize", echelle);
 
 // ---- Fiches enregistrees
 async function compter() { document.dispatchEvent(new Event("fiches")); try { const n = (await toutes()).length; $("mesFiches").textContent = `Mes fiches (${n})`; } catch { $("mesFiches").textContent = "Mes fiches"; } }
+/** Photo, nom, lieu et date d'une fiche dans une liste */
+export const vignette = f => [f.vues[0] && el("img", {src: f.vues[0].url, alt: ""}), el("span", {}, el("span", {class: "nm", texte: (f.cf ? "cf. " : "") + f.espece}), el("span", {class: "cm", texte: [f.gisement, dates(f.date).courte].filter(Boolean).join(" · ")}))];
 async function lister() {
-  $("listeFiches").replaceChildren(...(await toutes()).reverse().map(f => el("button", {type: "button", class: "card ligne", onclick: () => montrer(f)}, f.vues[0] && el("img", {src: f.vues[0].url, alt: ""}),
-    el("span", {}, el("span", {class: "nm", texte: (f.cf ? "cf. " : "") + f.espece}), el("span", {class: "cm", texte: [f.gisement, dates(f.date).courte].filter(Boolean).join(" · ")})))));
+  $("listeFiches").replaceChildren(...(await toutes()).reverse().map(f => el("button", {type: "button", class: "card ligne", onclick: () => montrer(f)}, ...vignette(f))));
 }
 $("mesFiches").onclick = async () => { await lister(); rappeler(); $("dlgFiches").showModal(); };
-document.addEventListener("restauration", () => { lister(); compter(); });
+document.addEventListener("importation", () => { lister(); compter(); });
 $("fichesNon").onclick = () => $("dlgFiches").close();
 compter();

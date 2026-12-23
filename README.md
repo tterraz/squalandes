@@ -12,6 +12,7 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 - **Fiches** : une page A4 par dent, à imprimer, à enregistrer en PDF ou à partager en image.
 - **Photos de musées** : 13 des 18 espèces ou groupes, photos libres (CC0, CC BY).
 - **Sauvegarde** : toutes les fiches et le Squalodex dans un fichier, à recharger sur le même appareil ou sur un autre.
+- **Envoi** : des fiches choisies partent dans un fichier par le menu de partage, et s'ajoutent à celles d'un autre appareil.
 - **Squalodex** : avancement des trouvailles, sur 18 espèces ou groupes, avec pour chacun les citations publiées en Aquitaine.
 
 C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, prises dans des musées que le modèle n'avait jamais vus : bon groupe de genres en premier dans 54 % des cas, parmi les trois premiers dans 77 %, sans répondre aux questions sur la forme.

@@ -7,6 +7,7 @@ import {brancher as brancherTrouvailles, texteGps} from "./trouvailles.js";
 import {DRAW, SP} from "./fiches.js";
 import {TAXONS} from "./donnees.js";
 import {brancher as brancherRetouche} from "./retouche.js";
+import "./envoi.js";
 import {REFERENCES} from "./references.js";
 import {notes, parGenre} from "./fusion.js";
 import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
