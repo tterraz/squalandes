@@ -75,7 +75,8 @@ input[type=number]{width:110px}
 .barre{display:block;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
 .barre i{display:block;height:100%;background:var(--accent)}
 .pc{font-size:22px;font-weight:700}
-.avis{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;margin:0 0 12px;font-size:15px}
+.avis,.question{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;margin:0 0 12px;font-size:15px}
+.question p{margin:0 0 8px}.question .rang{margin:0 0 8px}
 #dlgCadre{max-width:900px}
 #dlgCadre .in{padding:14px}
 #toile{display:block;max-width:100%;max-height:68vh;margin:10px auto;touch-action:none;cursor:crosshair}

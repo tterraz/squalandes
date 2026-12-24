@@ -130,6 +130,13 @@ function detail(P, G, n) {
   if ([...choix.options].some(o => o.value === explique)) choix.value = explique; else explique = ""; remplir();
   return [el("h3", {class: "rubrique", texte: "Poids de chaque méthode"}), choix, lignes, el("p", {class: "aide", texte: "En points de pourcentage, pour le nom choisi. 0 : la méthode ne l'a ni aidé ni pénalisé."})];
 }
+/** Des que les stries mesurees favorisent les especes striees (.4 : BORNES de fusion.js) : stries ou fissures ? La reponse remplit la cle et remplace la mesure */
+function questionStries(nets) {
+  if (reponses().ling || !nets.some(p => p.face !== "labiale" && p.r.stries.part >= .4)) return null;
+  const repondre = (v, texte) => el("button", {type: "button", class: "btn", texte, onclick: () => { const i = form.querySelector(`input[name="ling"][value="${v}"]`); i.checked = true; resultat(); $("resultats").focus({preventScroll: true}); }});
+  return el("div", {class: "question", id: "questionStries"}, el("p", {}, el("strong", {texte: "Stries ou fissures ? "}), "L'outil croit voir des lignes sur la face linguale (bombée). Regardez à la loupe, en lumière rasante. Stries : plis fins en relief, nombreux et parallèles. Fissures : lignes sans relief, peu nombreuses, irrégulières, souvent plus sombres ou plus claires."),
+    el("div", {class: "rang"}, repondre("striee", "Vraies stries"), repondre("lisse", "Fissures, ou rien")), el("p", {class: "aide", texte: "Vous hésitez ? Ne répondez pas. Pour changer d'avis : « Face linguale », dans les questions."}));
+}
 const classe = mm => mm < 10 ? "xs" : mm < 30 ? "s" : mm < 60 ? "m" : "l";
 function resultat() {
   const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null; $("nouvelle").hidden = !photos.size;
@@ -140,6 +147,7 @@ function resultat() {
     premier = n[0]; const G = parGenre(n), aide = " Ajoutez une photo d'une autre face ou répondez à d'autres questions.";
     if (G[0].p < .4) zone.append(el("p", {class: "avis", texte: "Incertain : aucun genre ne se détache." + aide}));
     else if (n[0].p < .4) zone.append(el("p", {class: "avis", texte: `Genre probable : ${G[0].nom}. L'espèce reste incertaine.` + aide}));
+    const q = questionStries(nets); if (q) zone.append(q);
     zone.append(el("h3", {class: "rubrique", texte: "Genre"}), el("div", {class: "genres"}, ...G.slice(0, 3).map(g =>
       el("div", {class: "genre"}, el("span", {class: "pc", texte: Math.round(100 * g.p) + " %"}), el("span", {class: "nm", texte: g.nom}), el("span", {class: "barre"}, el("i", {style: `width:${100 * g.p}%`}))))), el("h3", {class: "rubrique", texte: "Espèce"}));
     zone.append(el("div", {class: "cand"}, ...n.slice(0, 3).map(v => { const sp = SP.find(s => s.nom === v.nom), b = carte(sp); b.prepend(el("span", {class: "pc", texte: Math.round(100 * v.p) + " %"}), el("span", {class: "barre"}, el("i", {style: `width:${100 * v.p}%`}))); return b; })), ...detail(P, G, n));
