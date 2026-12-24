@@ -1,7 +1,7 @@
 // Installation hors connexion : le service worker garde la page, cette partie telecharge les gros fichiers avec une jauge.
 export const GROS = [["lib/ort-wasm-simd-threaded.wasm", 14848852], ["modeles/model_quantized.onnx", 24446700], ["modeles/u2netp.onnx", 4574861], ["modeles/mobile_sam_image_encoder.onnx", 28157093], ["modeles/sam_mask_decoder_single.onnx", 16501323]];
 /** Version de la page affichee : la meme que dans sw.js */
-export const VERSION = 13;
+export const VERSION = 14;
 const CACHE = "dents-gros-1", TOTAL = GROS.reduce((s, g) => s + g[1], 0);
 /** Active le service worker ; recharge une fois la page pour qu'il la controle (necessaire au calcul sur plusieurs coeurs). */
 export async function activer() {

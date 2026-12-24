@@ -24,7 +24,7 @@ async function analyser({id, l, h, d, cadre, controle, seule}) {
   const agrandie = dent.origine.k;                   // pixels de la dent par pixel de la photo analysee
   if (cadre) { const o = dent.origine, q = petite.l / photo.l; dent.origine = {x: o.x * q, y: o.y * q, k: o.k / q}; }
   let taille = null; try { taille = echelle(petite, dent); } catch { /* pas de mesure */ }
-  const avis = alertes(petite, dent);
+  const avis = alertes(petite, dent); if (dent.pate) avis.push("Pâte jaune retirée : vérifiez le contour.");
   if (seule) { const {im} = mesurer(dent); return {id, alertes: avis, vue: {l: im.l, h: im.h, d: im.d.buffer}}; }   // photo d'une fiche : detourage seul
   etape(id, "Denticules, stries et bords…", .6, .75); const t1 = performance.now(), m = mesurer(dent); let bords = null;
   try { bords = {note: note(dent, agrandie), vues: derouler(photo, dent, photo.l / petite.l).map(v => ({l: v.l, h: v.h, d: v.d.buffer}))}; } catch { /* contour inutilisable : pas de vue des bords */ }

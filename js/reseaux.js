@@ -3,6 +3,7 @@
 import {avecAlpha, boite, boucher, compter, dilater, etiqueter, image, masque, masqueAlpha, miroir, plusGrand, recadrer, redimensionner, surBlanc, tailleMax, versRGB} from "./image.js";
 import {redresser} from "./orientation.js";
 import {logSomme} from "./fusion.js";
+import {sansPate} from "./pate.js";
 const COTE_MAX = 1600, MOY = [.485, .456, .406], ECT = [.229, .224, .225];
 /** Recadre sur la dent ; `origine` : pixel de la photo = x + pixel de la dent / k */
 const serrer = (im, x, y, k) => { const b = boite(masqueAlpha(im)); return Object.assign(recadrer(im, ...b), {origine: {x: x + b[0] / k, y: y + b[1] / k, k}}); };
@@ -48,7 +49,8 @@ export class Reseaux {
   }
   finir(r, zone, f, x, y, k) {
     const a = new Uint8Array(r.l * r.h); for (let i = 0; i < a.length; i++) a[i] = zone.d[i] ? Math.trunc(Math.min(1, Math.max(0, f(i))) * 255) : 0;
-    const v = avecAlpha(r, a); return compter(masqueAlpha(v)) < 400 ? null : serrer(v, x, y, k);
+    const v = avecAlpha(r, a); if (compter(masqueAlpha(v)) < 400) return null;
+    const net = sansPate(v); return Object.assign(serrer(net, x, y, k), {pate: net !== v});
   }
   /** Detourage dans un cadre trace par l'utilisateur [x0, y0, x1, y1] en pixels (paume, doigts, plusieurs dents) */
   async encadrer(photo, b) {
