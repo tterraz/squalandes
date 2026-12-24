@@ -85,6 +85,13 @@ input[type=number]{width:110px}
 .genre{display:grid;grid-template-columns:70px 1fr;column-gap:10px;row-gap:4px;align-items:baseline}
 .genre .nm{font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:19px}
 .genre .barre{grid-column:1/-1}
+#poidsDe{max-width:100%;min-height:44px;font:inherit}
+.poids{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:8px;max-width:620px}
+.poids li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
+.poids .barre{grid-column:1/-1}
+.poids .axe{background:linear-gradient(var(--muted),var(--muted)) center/1px 100% no-repeat var(--chip)}
+.poids .moins{background:#D9A56B}
+.poids li:last-child{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
 /* Saisie et fiches enregistrees */
 .saisie{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .saisie h2,.saisie>.aide,.saisie .large{grid-column:1/-1;margin:0}

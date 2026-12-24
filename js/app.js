@@ -9,7 +9,7 @@ import {TAXONS} from "./donnees.js";
 import {brancher as brancherRetouche} from "./retouche.js";
 import "./envoi.js";
 import {REFERENCES} from "./references.js";
-import {notes, parGenre} from "./fusion.js";
+import {classer, parGenre, poids, preuves} from "./fusion.js";
 import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
 const form = $("filtres"), COTE = 3200;
 const FACES = {inconnue: "Face inconnue", linguale: "Linguale (bombée)", labiale: "Labiale (plate)", profil: "Profil"};
@@ -80,7 +80,7 @@ function analyserTrouvaille(t) {
   if (photos.size && !confirm("Remplacer les photos en cours ?")) return false; vider(); trouvaille = t; $("trouvailleEtat").textContent = "Trouvaille" + [t.date && " du " + t.date.split("-").reverse().join("/"), t.gisement && ", " + t.gisement].filter(Boolean).join("") + (t.note ? " : " + t.note : "");
   for (const p of t.photos) if (p.face !== "lieu") ajouter(p.fichier, p.face); return true;
 }
-function vider() { photos.clear(); $("photos").textContent = ""; $("trouvailleEtat").textContent = ""; trouvaille = null; effacer(); }
+function vider() { photos.clear(); $("photos").textContent = ""; $("trouvailleEtat").textContent = ""; trouvaille = null; explique = ""; effacer(); }
 $("ajouter").onclick = () => $("fichiers").click();
 $("fichiers").onchange = e => { for (const f of e.target.files) ajouter(f); e.target.value = ""; };
 $("aide").onclick = () => $("dlgAide").showModal(); $("aideNon").onclick = () => $("dlgAide").close();
@@ -113,19 +113,36 @@ function mesuree(cote) { const m = [...photos.values()].filter(p => p.r?.taille)
 /** Remplit la hauteur tant que l'utilisateur ne l'a pas saisie lui-meme */
 function mesureAuto() { const t = $("taille"), v = mesuree("hauteur"); if (t.value && !t.dataset.auto) return; t.value = v ? mmTexte(v) : ""; if (v) t.dataset.auto = 1; else delete t.dataset.auto; $("tailleAuto").hidden = !v; }
 $("taille").addEventListener("input", () => { delete $("taille").dataset.auto; $("tailleAuto").hidden = true; });
+/** Du depart (toutes les especes a egalite) au pourcentage final, ce que chaque methode ajoute ou retire */
+const METHODES = {modele: "Reconnaissance de l'image", denticules: "Denticules sur les photos", stries: "Stries sur les photos", forme: "Votre réponse : forme", bords: "Votre réponse : bords", den: "Votre réponse : denticules", ling: "Votre réponse : face linguale", taille: "Hauteur de la dent"};
+let explique = "";                                   // genre ou espece dont on detaille le pourcentage ; vide : le genre en tete
+function detail(P, G, n) {
+  const groupe = (label, v) => el("optgroup", {label}, ...v.map(x => el("option", {value: x.nom, texte: `${x.nom} (${Math.round(100 * x.p)} %)`}))), lignes = el("ul", {class: "poids"});
+  const choix = el("select", {id: "poidsDe", "aria-label": "Genre ou espèce expliqué", onchange: e => { explique = e.target.value; remplir(); }}, groupe("Genre", G), groupe("Espèce", n.filter(v => !G.some(g => g.nom === v.nom))));
+  const remplir = () => {
+    const {depart, poids: Q} = poids(TAXONS, P, choix.value), ligne = (nom, texte, ...barre) => el("li", {}, el("span", {texte: nom}), el("strong", {texte}), ...barre); let total = 100 * depart;
+    // arrondis faits sur les totaux : les nombres affiches s'additionnent ; barre vers la droite : ajoute, vers la gauche : retire
+    lignes.replaceChildren(ligne(`Départ : ${TAXONS.length} espèces à égalité`, Math.round(total) + " %"), ...Q.map(({id, p}) => {
+      const a = Math.round(total), d = Math.round(total += 100 * p) - a, l = Math.min(50, 50 * Math.abs(p));
+      return ligne(METHODES[id], d > 0 ? "+" + d : d < 0 ? "−" + -d : "0", el("span", {class: "barre axe", "aria-hidden": "true"}, el("i", {class: p < 0 ? "moins" : "", style: `margin-left:${p < 0 ? 50 - l : 50}%;width:${l}%`})));
+    }), ligne("Résultat", Math.round(total) + " %"));
+  };
+  if ([...choix.options].some(o => o.value === explique)) choix.value = explique; else explique = ""; remplir();
+  return [el("h3", {class: "rubrique", texte: "Poids de chaque méthode"}), choix, lignes, el("p", {class: "aide", texte: "En points de pourcentage, pour le nom choisi. 0 : la méthode ne l'a ni aidé ni pénalisé."})];
+}
 const classe = mm => mm < 10 ? "xs" : mm < 30 ? "s" : mm < 60 ? "m" : "l";
 function resultat() {
   const c = reponses(), mm = tailleMm(), zone = $("candidats"), faits = [...photos.values()].filter(p => p.r); zone.textContent = ""; premier = null; $("nouvelle").hidden = !photos.size;
   if (faits.length) {
     const groupes = Object.keys(faits[0].r.logp), logp = Object.fromEntries(groupes.map(g => [g, faits.reduce((s, p) => s + p.r.logp[g], 0) / faits.length])), nets = faits.filter(p => p.face !== "profil");
     let den = nets.length ? nets.some(p => p.r.denticules.length) : null; if (c.den || $("cassee").checked && !den) den = null;
-    const n = notes(TAXONS, logp, den, c.ling ? [] : nets.map(p => [p.r.stries.part, p.face]), c, mm);
+    const P = preuves(TAXONS, logp, den, c.ling ? [] : nets.map(p => [p.r.stries.part, p.face]), c, mm), n = classer(TAXONS, P);
     premier = n[0]; const G = parGenre(n), aide = " Ajoutez une photo d'une autre face ou répondez à d'autres questions.";
     if (G[0].p < .4) zone.append(el("p", {class: "avis", texte: "Incertain : aucun genre ne se détache." + aide}));
     else if (n[0].p < .4) zone.append(el("p", {class: "avis", texte: `Genre probable : ${G[0].nom}. L'espèce reste incertaine.` + aide}));
     zone.append(el("h3", {class: "rubrique", texte: "Genre"}), el("div", {class: "genres"}, ...G.slice(0, 3).map(g =>
       el("div", {class: "genre"}, el("span", {class: "pc", texte: Math.round(100 * g.p) + " %"}), el("span", {class: "nm", texte: g.nom}), el("span", {class: "barre"}, el("i", {style: `width:${100 * g.p}%`}))))), el("h3", {class: "rubrique", texte: "Espèce"}));
-    zone.append(el("div", {class: "cand"}, ...n.slice(0, 3).map(v => { const sp = SP.find(s => s.nom === v.nom), b = carte(sp); b.prepend(el("span", {class: "pc", texte: Math.round(100 * v.p) + " %"}), el("span", {class: "barre"}, el("i", {style: `width:${100 * v.p}%`}))); return b; })));
+    zone.append(el("div", {class: "cand"}, ...n.slice(0, 3).map(v => { const sp = SP.find(s => s.nom === v.nom), b = carte(sp); b.prepend(el("span", {class: "pc", texte: Math.round(100 * v.p) + " %"}), el("span", {class: "barre"}, el("i", {style: `width:${100 * v.p}%`}))); return b; })), ...detail(P, G, n));
   }
   if (faits.length) zone.append(el("p", {class: "rang"}, el("button", {type: "button", class: "btn fort", id: "creerFiche", texte: "Créer la fiche de cette dent", onclick: () => nouvelleFiche(premier?.nom || liste[0]?.nom)})));
   if ([...photos.values()].some(p => p.enCours)) zone.append(el("p", {class: "aide", texte: "Analyse des photos en cours…"}));
