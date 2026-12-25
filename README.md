@@ -15,7 +15,7 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 - **Envoi** : des fiches choisies partent dans un fichier par le menu de partage, et s'ajoutent à celles d'un autre appareil.
 - **Squalodex** : avancement des trouvailles, sur 18 espèces ou groupes, avec pour chacun les citations publiées en Aquitaine.
 
-C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, prises dans des musées que le modèle n'avait jamais vus : bon groupe de genres en premier dans 54 % des cas, parmi les trois premiers dans 77 %, sans répondre aux questions sur la forme.
+C'est une aide, pas une détermination. Mesuré sur 568 photos de collections, prises dans des musées que le modèle n'avait jamais vus : bon groupe de genres en premier dans 56 % des cas, parmi les trois premiers dans 78 %, sans répondre aux questions sur la forme.
 
 ## Installation
 Ouvrir [la page](https://tterraz.github.io/squalandes/) avec du réseau, toucher « Installer pour le terrain » (89 Mo, une seule fois), puis « Ajouter à l'écran d'accueil » dans le menu du navigateur. Le mode d'emploi complet est dans l'application (bouton « Aide »).
