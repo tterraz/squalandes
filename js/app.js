@@ -31,7 +31,7 @@ async function pixels(fichier, cote = COTE) {
 }
 function dire(p, texte, erreur) { p.etat.textContent = texte; p.etat.classList.toggle("err", !!erreur); if (erreur) p.enCours = false; p.barre.hidden = !p.enCours; avertir(); }
 async function analyser(p, cadre) {
-  const tour = p.tour = (p.tour || 0) + 1; p.cadre = cadre; p.enCours = true; p.r = null; montrerBords(p); p.avis.textContent = ""; p.barre.value = 0; resultat(); dire(p, "En attente…");
+  const tour = p.tour = (p.tour || 0) + 1; p.cadre = cadre; p.enCours = true; p.r = null; montrerBords(p); direTaille(p); p.avis.textContent = ""; p.barre.value = 0; resultat(); dire(p, "En attente…");
   try {
     const c = await pixels(p.fichier), d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
     if (p.tour !== tour) return;                       // relance entre-temps
@@ -40,9 +40,9 @@ async function analyser(p, cadre) {
   } catch (e) { dire(p, "Photo illisible : " + e.message, true); }
 }
 function ajouter(fichier, face = "inconnue") {
-  const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"}), bords: el("div", {class: "bords", hidden: ""})};
-  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; montrerBords(p); mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
-  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.avis, p.bords, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p.fichier, b => analyser(p, b))}),
+  const p = {id: ++numero, fichier, face, avis: el("p", {class: "err"}), toile: el("canvas"), etat: el("p", {role: "status"}), mesure: el("p", {class: "aide"}), barre: el("progress", {max: 1, value: 0, "aria-label": "Avancement de l'analyse"}), bords: el("div", {class: "bords", hidden: ""})};
+  const choix = el("select", {"aria-label": "Face photographiée", onchange: e => { p.face = e.target.value; montrerBords(p); direTaille(p); mesureAuto(); resultat(); }}, ...Object.entries(FACES).map(([v, t]) => el("option", {value: v, texte: t})));
+  choix.value = face; p.carte = el("div", {class: "photo"}, p.toile, p.barre, p.etat, p.mesure, p.avis, p.bords, choix, el("div", {class: "rang"}, el("button", {type: "button", class: "btn", texte: "Encadrer", onclick: () => encadrer(p.fichier, b => analyser(p, b))}),
     el("button", {type: "button", class: "btn", texte: "Retirer", onclick: () => { photos.delete(p.id); p.carte.remove(); mesureAuto(); resultat(); }})));
   photos.set(p.id, p); $("photos").append(p.carte); analyser(p);
 }
@@ -51,8 +51,12 @@ function recevoir(m) {
   const p = photos.get(m.id); if (!p) return; if (m.etape) { p.barre.value = m.part; return dire(p, m.etape); } if (m.erreur) { dire(p, m.erreur, true); return resultat(); }
   p.enCours = false; p.r = m; const {l, h, d} = m.vue, t = p.toile, x = t.getContext("2d"); t.width = l; t.height = h; x.putImageData(new ImageData(new Uint8ClampedArray(d), l, h), 0, 0);
   x.strokeStyle = "#C2187A"; x.lineWidth = 7; for (const q of m.denticules) { x.beginPath(); x.arc(q.x, q.y + 10, 26, 0, 7); x.stroke(); }
-  const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}${m.taille ? `, ${mmTexte(m.taille.hauteur)} mm de haut` : ""}`); mesureAuto();
+  const n = m.denticules.length, s = m.stries.part; dire(p, `${n ? n + (n > 1 ? " denticules entourés" : " denticule entouré") : "Aucun denticule vu"}, stries ${s < .4 ? "non visibles" : s < .57 ? "possibles" : "probables"}`); direTaille(p); mesureAuto();
   p.avis.textContent = m.alertes.join(" "); p.carte.dataset.temps = m.temps.join(" "); p.carte.dataset.fils = m.fils; montrerBords(p); resultat();
+}
+/** Hauteur et largeur lues sur les carreaux ; de profil, ce serait l'epaisseur : pas de largeur */
+function direTaille(p) {
+  const t = p.r?.taille; p.mesure.textContent = !t ? "" : `Sur les carreaux : ${mmTexte(t.hauteur)} mm de haut` + (p.face === "profil" ? ". Pour la largeur, photographiez une face." : `, ${mmTexte(t.largeur)} mm de large.`);
 }
 /** Bords de la couronne mis a plat, pour repondre a « Bords tranchants » ; rien sur un profil. N'entre pas dans le classement */
 function montrerBords(p) {
@@ -189,8 +193,8 @@ async function nouvelleFiche(nom) {
   const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
   if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
   const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
-  enSaisie = new Set(faits); avertir();
-  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: mesuree("largeur") && !$("cassee").checked ? mmTexte(mesuree("largeur")) : "", etat: $("cassee").checked ? "Base ou racine cassée" : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
+  const large = mesuree("largeur"); enSaisie = new Set(faits); avertir();
+  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: large ? mmTexte(large) : "", etat: $("cassee").checked ? "Base ou racine cassée" + (large ? " (largeur conservée)" : "") : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
     aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : "", ...origine, ...(t?.date && {date: t.date})});
 }
 

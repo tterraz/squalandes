@@ -1,6 +1,6 @@
 // Taille d'une dent posee sur une feuille a carreaux de 5 mm : le quadrillage est repere autour d'elle, la perspective corrigee.
 import {angle} from "./orientation.js";
-import {boucher, dilater, masqueAlpha} from "./image.js";
+import {boucher, dilater, masqueAlpha, redimensionner} from "./image.js";
 const N = 512, MM = 5;
 function fft(re, im, n, inv) {                        // une ligne, sur place, n puissance de 2
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
@@ -52,12 +52,25 @@ function homographie(P, cx, cy, T) {
   const resoudre = A => { for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; } } return A.map((r, i) => r[8] / r[i]); };
   let Q = P, f = null, e = [];
   for (let tour = 0; tour < 4; tour++) {
-    if (Q.length < 16) return null; const A = Array.from({length: 8}, () => new Array(9).fill(0));
+    if (Q.length < 12) return null; const A = Array.from({length: 8}, () => new Array(9).fill(0));
     for (const q of Q) { const x = (q.x - cx) / T, y = (q.y - cy) / T; for (const [r, z] of [[[x, y, 1, 0, 0, 0, -q.i * x, -q.i * y], q.i], [[0, 0, 0, x, y, 1, -q.j * x, -q.j * y], q.j]]) for (let a = 0; a < 8; a++) { for (let b = 0; b < 8; b++) A[a][b] += r[a] * r[b]; A[a][8] += r[a] * z; } }
     const s = resoudre(A); f = (X, Y) => { const x = (X - cx) / T, y = (Y - cy) / T, w = s[6] * x + s[7] * y + 1; return [(s[0] * x + s[1] * y + s[2]) / w, (s[3] * x + s[4] * y + s[5]) / w]; };
     const d = q => { const [a, b] = f(q.x, q.y); return Math.hypot(a - q.i, b - q.j); }; e = Q.map(d).sort((a, b) => a - b); const m = e[e.length >> 1]; Q = P.filter(q => d(q) < Math.max(.04, 3 * m));
   }
   return {f, ecart: e[e.length >> 1], n: Q.length};
+}
+/** Quadrillage cherche sur la photo reduite de `r` : {f, n, ecart, contraste, pas}, f et pas en pixels de la photo entiere, ou null */
+function quadrillage(im, plein, cx, cy, r) {
+  const p = r === 1 ? im : redimensionner(im, Math.round(im.l * r), Math.round(im.h * r)), rx = p.l / im.l, ry = p.h / im.h, q = {l: p.l, h: p.h, d: new Uint8Array(p.l * p.h)};
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.l; x++) if (plein.d[y * im.l + x]) q.d[Math.min(p.h - 1, Math.floor(y * ry)) * p.l + Math.min(p.l - 1, Math.floor(x * rx))] = 1;
+  const X = (cx + .5) * rx - .5, Y = (cy + .5) * ry - .5, t = traits(p, dilater(q, Math.max(2, Math.round(8 * r))).d);
+  // chaque base est verifiee sur les croisements ; la plus petite qui convient est la bonne (un multiple du pas convient aussi)
+  for (const b of pas(t, p.l, p.h, X, Y).sort((a, c) => a.T - c.T)) {
+    const P = croisements(t, p.l, p.h, X, Y, b.u, b.v), h = homographie(P, X, Y, b.T); if (!h || new Set(P.map(c => c.i)).size < 3 || new Set(P.map(c => c.j)).size < 3) continue;
+    // grands carreaux : peu de croisements dans la photo, donc un accord plus strict
+    if (h.n >= 30 ? h.ecart < .04 && h.n > .7 * P.length : h.ecart < .02 && h.n > .85 * P.length) return {f: (x, y) => h.f((x + .5) * rx - .5, (y + .5) * ry - .5), n: h.n, ecart: h.ecart, contraste: P.contraste, pas: b.T / r};
+  }
+  return null;
 }
 /** im : photo ; dent : detourage RGBA, place a dent.origine = {x, y, k} (pixel de la photo = x + pixel de la dent / k). Rend {hauteur, largeur} en mm, ou null sans quadrillage */
 export function echelle(im, dent) {
@@ -66,12 +79,12 @@ export function echelle(im, dent) {
     const X = o.x + (x + .5) / o.k - .5, Y = o.y + (y + .5) / o.k - .5, i = Math.round(Y) * im.l + Math.round(X); if (i >= 0 && i < plein.d.length) plein.d[i] = 1; cx += X; cy += Y; n++;
     if (!x || !y || x === dent.l - 1 || y === dent.h - 1 || !m0.d[y * dent.l + x - 1] || !m0.d[y * dent.l + x + 1] || !m0.d[(y - 1) * dent.l + x] || !m0.d[(y + 1) * dent.l + x]) bord.push([X, Y]);
   }
-  cx /= n; cy /= n; const t = traits(im, dilater(plein, 8).d), B = pas(t, im.l, im.h, cx, cy); let g = null, T = 0;
-  // chaque base est verifiee sur les croisements ; la plus petite qui convient est la bonne (un multiple du pas convient aussi)
-  for (const b of B.sort((a, c) => a.T - c.T)) { const P = croisements(t, im.l, im.h, cx, cy, b.u, b.v), f = homographie(P, cx, cy, b.T); if (f && f.ecart < .04 && f.n >= 30 && f.n > .7 * P.length) { g = f; g.contraste = P.contraste; T = b.T; break; } }
+  cx /= n; cy /= n; let g = null;
+  // photo reduite d'abord : le grain du papier s'efface et les grands carreaux (photo prise de pres) tiennent dans la fenetre de recherche
+  for (const r of [.5, .25, 1]) if (g = quadrillage(im, plein, cx, cy, r)) break;
   if (!g) return null;
   const a = angle(dent) * Math.PI / 180, [x0, y0] = g.f(cx, cy), [x1, y1] = g.f(cx + 9 * Math.sin(a), cy - 9 * Math.cos(a)), q = Math.hypot(x1 - x0, y1 - y0), w = [(x1 - x0) / q, (y1 - y0) / q]; let h0 = 1e9, h1 = -1e9, l0 = 1e9, l1 = -1e9;
   for (const [X, Y] of bord) { const [x, y] = g.f(X, Y), h = x * w[0] + y * w[1], l = x * w[1] - y * w[0]; h0 = Math.min(h0, h); h1 = Math.max(h1, h); l0 = Math.min(l0, l); l1 = Math.max(l1, l); }
   const hauteur = MM * (h1 - h0); if (hauteur < 3 || hauteur > 200) return null;
-  return {hauteur, largeur: MM * (l1 - l0), contraste: g.contraste, croisements: g.n, ecart: g.ecart, pas: T};
+  return {hauteur, largeur: MM * (l1 - l0), contraste: g.contraste, croisements: g.n, ecart: g.ecart, pas: g.pas};
 }

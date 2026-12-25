@@ -71,9 +71,9 @@ function page(f) {
       el("div", {class: "d"}, el("strong", {texte: AGE}), el("span", {texte: DUREE}), f.gisement && el("span", {class: "lieu", texte: f.gisement}), d.longue && el("span", {class: "date", texte: d.longue}))),
     f.vues.length ? el("section", {class: "vues"}, ...f.vues.map(v => el("figure", {}, el("img", {src: v.url, alt: VUES[v.face]}), el("figcaption", {texte: VUES[v.face]})))) : null,
     el("section", {class: "corps"},
-      el("div", {}, observe.length && titre("Observé sur cette dent"), observe.length && liste(observe), titre("Critères de l'espèce"), liste(sp.crit), f.terrain && el("figure", {class: "terrain"}, el("img", {src: f.terrain, alt: "Photo de terrain"}))),
+      el("div", {}, observe.length && titre("Observé sur cette dent"), observe.length && liste(observe), sp.crit.length ? titre("Critères de l'espèce") : null, sp.crit.length ? liste(sp.crit) : null, f.terrain && el("figure", {class: "terrain"}, el("img", {src: f.terrain, alt: "Photo de terrain"}))),
       el("div", {}, titre("Fiche signalétique"), el("table", {}, el("tbody", {}, ligne("Classe", "Chondrichthyens"), ligne("Ordre", ordre), ligne("Famille", famille), ligne("Espèce", ...nomEspece(f)), ligne("Position", f.position), ligne("Hauteur", mm(f.hauteur)), ligne("Largeur (racine)", mm(f.largeur)),
-        ligne("État", f.etat), ligne("Gisement", f.gisement), ligne("Récolte", d.longue), ligne("Aide photo", f.aide))), titre("À ne pas confondre"), el("ul", {}, ...sp.conf.map(t => el("li", {texte: t}))),
+        ligne("État", f.etat), ligne("Gisement", f.gisement), ligne("Récolte", d.longue), ligne("Aide photo", f.aide))), sp.conf.length ? titre("À ne pas confondre") : null, sp.conf.length ? el("ul", {}, ...sp.conf.map(t => el("li", {texte: t}))) : null,
         (f.remarques || f.cf) && el("div", {class: "rem"}, el("strong", {texte: "Remarques"}), f.remarques && el("p", {texte: f.remarques}), f.cf && el("p", {texte: "« cf. » : détermination à confirmer."})))),
     el("footer", {}, el("span", {}, ...nomEspece(f), f.auteur && " " + f.auteur), el("span", {class: "ld", texte: [AGE, f.gisement, d.courte].filter(Boolean).join(" · ")})));
 }
