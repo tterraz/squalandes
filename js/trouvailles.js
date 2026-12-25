@@ -1,5 +1,5 @@
 // Mode terrain : une trouvaille (photos d'origine, lieu, date, position) s'enregistre en quelques secondes ; l'analyse et la fiche se font plus tard.
-import {$, el, garderSaisie} from "./dom.js";
+import {$, el, boutonsVider, garderSaisie} from "./dom.js";
 import {TROUVAILLES} from "./base.js";
 import {dates, jour} from "./fiche.js";
 import {departement, dernier, nommer, proposer, retenir, texteLieu} from "./lieux.js";
@@ -30,7 +30,7 @@ function localiser() {
   suivi = navigator.geolocation.watchPosition(({coords: c}) => { if (!gps || c.accuracy <= gps.precision) gps = {lat: c.latitude, lon: c.longitude, precision: Math.round(c.accuracy)}; e.textContent = `Position trouvée, à ${gps.precision} m près.`; },
     x => { if (!gps) e.textContent = x.code === 1 ? "Position refusée par le navigateur." : "Position non trouvée pour l'instant."; }, {enableHighAccuracy: true, maximumAge: 30000, timeout: 60000});
 }
-nommer(T.departement); T.position.onchange = () => { localStorage.setItem("gps", T.position.checked ? "1" : ""); localiser(); };
+nommer(T.departement); boutonsVider(T); T.position.onchange = () => { localStorage.setItem("gps", T.position.checked ? "1" : ""); localiser(); };
 $("dlgTrouvaille").onclose = () => { if (suivi !== null) navigator.geolocation.clearWatch(suivi); suivi = null; prises = []; $("trouvaillePhotos").textContent = ""; };
 garderSaisie($("dlgTrouvaille"), $("trouvailleNon"), () => prises.length, "Abandonner cette trouvaille et ses photos ?");
 for (const [b, i] of [["prendrePhoto", "appareil"], ["galerie", "galerieFichiers"]]) { $(b).onclick = () => $(i).click(); $(i).onchange = e => { for (const f of [...e.target.files]) prendre(f); e.target.value = ""; }; }

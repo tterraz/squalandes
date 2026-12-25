@@ -10,6 +10,7 @@ import {brancher as brancherRetouche} from "./retouche.js";
 import "./envoi.js";
 import {REFERENCES} from "./references.js";
 import {classer, parGenre, poids, preuves} from "./fusion.js";
+import {jourExif} from "./exif.js";
 import {activer, chercher, GROS, manquants, nouvelle, telecharger, VERSION} from "./horsligne.js";
 const form = $("filtres"), COTE = 3200;
 const FACES = {inconnue: "Face inconnue", linguale: "Linguale (bombée)", labiale: "Labiale (plate)", profil: "Profil"};
@@ -192,10 +193,10 @@ async function nouvelleFiche(nom) {
   const t = trouvaille, vueLieu = t?.photos.find(p => p.face === "lieu"), origine = t ? {trouvaille: t.id, commune: t.commune, departement: t.departement, gisement: t.gisement, gps: texteGps(t.gps), remarques: t.note, terrain: vueLieu && await reduite(vueLieu.fichier).catch(() => undefined)} : {};
   const c = reponses(), faits = [...photos.values()].filter(p => p.r), nets = faits.filter(p => p.face !== "profil"), n = Math.max(0, ...nets.map(p => p.r.denticules.length)), obs = ["forme", "bords", "den", "ling"].map(k => OBS[k][c[k]]).filter(Boolean);
   if (!c.den && n) obs.push(`${n} denticule${n > 1 ? "s repérés" : " repéré"} sur la photo`); if (!c.ling && nets.some(p => p.face === "linguale" && p.r.stries.part >= .57)) obs.push("Stries repérées sur la face linguale");
-  const ages = faits.map(p => p.fichier.lastModified).filter(Boolean);
+  const prises = t ? [] : (await Promise.all(faits.map(p => jourExif(p.fichier)))).filter(Boolean).sort();   // la date du fichier serait souvent celle d'une copie
   const large = mesuree("largeur"); enSaisie = new Set(faits); avertir();
-  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: large ? mmTexte(large) : "", etat: $("cassee").checked ? "Base ou racine cassée" + (large ? " (largeur conservée)" : "") : "", observe: obs.join("\n"), date: jour(new Date(ages.length ? Math.min(...ages) : Date.now())), vues: vues(faits),
-    aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : "", ...origine, ...(t?.date && {date: t.date})});
+  saisir({espece: nom || SP[0].nom, cf: true, hauteur: $("taille").value, largeur: large ? mmTexte(large) : "", etat: $("cassee").checked ? "Base ou racine cassée" + (large ? " (largeur conservée)" : "") : "", observe: obs.join("\n"), date: prises[0] || jour(new Date()), vues: vues(faits),
+    aide: premier && premier.nom === nom ? `1er choix de l'application (${Math.round(100 * premier.p)} %)` : "", ...origine, ...(t && {date: t.date})});
 }
 
 /** Previent, dans la saisie d'une fiche nouvelle, des photos qui n'y sont pas : analyse en cours, en echec, ou finie depuis */

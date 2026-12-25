@@ -33,8 +33,12 @@ try {
   console.log(await avis()); assert.match(await avis(), /^1 photo est encore en cours d'analyse, 1 photo n'a pas pu être analysée .*Elles ne seront pas dans la fiche/); assert.equal(await js(`return document.getElementById('saisieVues').textContent;`), '3 photos détourées dans la fiche.'); await voir('avertissement');
   await attendre('fin signalee', `document.getElementById('saisiePhotos').textContent.startsWith("1 photo vient d'être analysée, 1 photo n'a pas pu")`); await js(`document.getElementById('saisieNon').click(); for (const c of [...document.querySelectorAll('.photo')].slice(3)) [...c.querySelectorAll('button')].find(b => b.textContent === 'Retirer').click(); return null;`);
   await js(`document.getElementById('creerFiche').click(); return null;`); assert.equal(await avis(), '');
-  assert.equal(await js(`return document.getElementById('saisie').date.value;`), '2025-05-01'); await voir('saisie');
-  await saisie({commune: 'Commune-Exemple', departement: 'Département', position: 'Dent antérieure', largeur: '20'}); await attendre('fiche', `document.querySelector('.a4')?.style.zoom`); await voir('fiche');
+  // PNG sans EXIF : date du jour, pas celle du fichier
+  const n = new Date(), auj = [n.getFullYear(), n.getMonth() + 1, n.getDate()].map(v => String(v).padStart(2, '0')).join('-'); assert.equal(await js(`return document.getElementById('saisie').date.value;`), auj); await voir('saisie');
+  await js(`document.querySelector('#saisie [data-vide]').click(); return null;`); assert.equal(await js(`return document.getElementById('saisie').date.value;`), '');
+  const exif = async (f: string) => js(`const m = await import('./js/exif.js'); return m.jourExif(new Blob([Uint8Array.from(atob('${(await readFile(join(PHOTOS, f))).toString('base64')}'), c => c.charCodeAt(0))]));`);
+  assert.deepEqual([await exif(E.carreaux[0]), await exif(E.terrain), await exif(E.labiale)], ['2026-12-22', '', '']);
+  await saisie({date: '2025-05-01', commune: 'Commune-Exemple', departement: 'Département', position: 'Dent antérieure', largeur: '20'}); await attendre('fiche', `document.querySelector('.a4')?.style.zoom`); await voir('fiche');
   let b = await bas(); console.log(b); assert.ok(b.marge >= 10 && b.large <= 0 && b.k === '1'); assert.match(b.pied, /Commune-Exemple, Département · 01\/05\/2025/); assert.match(b.haut, /1er mai 2025/);
   // partage : image de la page donnee au menu du telephone (simule), puis telechargee si le navigateur ne sait pas partager
   await js(`window.vrai = navigator.canShare; navigator.canShare = () => true; navigator.share = async d => { window.partage = d; }; return null;`); await bouton('Partager', '.outils'); await attendre('partage', `window.partage`);

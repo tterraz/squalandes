@@ -1,5 +1,5 @@
 // Fiches A4 des dents : saisie, enregistrement sur l'appareil (IndexedDB), affichage et impression.
-import {$, el, garderSaisie} from "./dom.js";
+import {$, el, boutonsVider, garderSaisie} from "./dom.js";
 import {rappeler} from "./sauvegarde.js";
 import {FICHES} from "./base.js";
 import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
@@ -52,7 +52,7 @@ export function saisir(f) {
 }
 function montrerTerrain() { const z = $("terrainActuel"); z.hidden = !courante.terrain; if (courante.terrain) z.querySelector("img").src = courante.terrain; }
 $("terrainOter").onclick = () => { delete courante.terrain; montrerTerrain(); }; $("dlgSaisie").addEventListener("close", vider);
-nommer(S.departement); garderSaisie($("dlgSaisie"), $("saisieNon"), () => etat() !== depart, "Quitter sans enregistrer ? Ce que vous avez changé dans cette fiche sera perdu.");
+nommer(S.departement); boutonsVider(S); garderSaisie($("dlgSaisie"), $("saisieNon"), () => etat() !== depart, "Quitter sans enregistrer ? Ce que vous avez changé dans cette fiche sera perdu.");
 S.onsubmit = async e => {
   e.preventDefault(); $("saisieOk").disabled = true;
   try {

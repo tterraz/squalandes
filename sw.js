@@ -1,8 +1,8 @@
 // Page servie depuis l'appareil. Changer VERSION a chaque livraison, ici et dans js/horsligne.js ; les gros fichiers (cache dents-gros-1) restent.
-// Petite correction sans changer de version : augmenter la revision, les appareils rechargent alors la page dans le meme cache. Revision : 15.0
+// Petite correction sans changer de version : augmenter la revision, les appareils rechargent alors la page dans le meme cache. Revision : 15.1
 const VERSION = "dents-page-15", GARDES = [VERSION, "dents-gros-1"];
 const PAGE = ["./", "index.html", "css/style.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "lib/ort.wasm.min.mjs", "lib/ort-wasm-simd-threaded.mjs",
-  ...["app", "dom", "dex", "base", "lieux", "trouvailles", "controle", "fiche", "retouche", "retour", "partage", "sauvegarde", "envoi", "horsligne", "travailleur", "image", "orientation", "criteres", "bords", "echelle", "pate", "reseaux", "fusion", "donnees", "references", "fiches"].map(n => `js/${n}.js`),
+  ...["app", "dom", "dex", "base", "lieux", "trouvailles", "controle", "fiche", "retouche", "retour", "partage", "sauvegarde", "envoi", "horsligne", "travailleur", "image", "exif", "orientation", "criteres", "bords", "echelle", "pate", "reseaux", "fusion", "donnees", "references", "fiches"].map(n => `js/${n}.js`),
   ...Object.entries({araloselachus: 1, odontaspis: 2, isurus: 1, hastalis: 2, megalodon: 2, chubutensis: 2, hemipristis: 2, galeocerdo: 1, carcharhinus: 2, alopias: 2, hexanchides: 2, squatina: 1, raies: 2}).flatMap(([n, k]) => Array.from({length: k}, (_, i) => `references/${n}_${i + 1}.jpg`))];
 const garder = () => caches.open(VERSION).then(c => c.addAll(PAGE.map(u => new Request(u, {cache: "reload"}))));
 self.addEventListener("install", e => e.waitUntil(garder().then(() => self.skipWaiting())));
