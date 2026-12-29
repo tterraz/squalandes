@@ -3,6 +3,7 @@ import {$, el, boutonsVider, garderSaisie} from "./dom.js";
 import {rappeler} from "./sauvegarde.js";
 import {FICHES} from "./base.js";
 import {departement, dernier, lieu, nommer, proposer, retenir, texteLieu} from "./lieux.js";
+import {SURE, completer, zoneValide} from "./extrapoler.js";
 import {SP} from "./fiches.js";
 import {imageFiche, partager} from "./partage.js";
 import {etat as etatVues, lire as lireVues, poser, vider} from "./retouche.js";
@@ -61,18 +62,24 @@ S.onsubmit = async e => {
   } catch (x) { $("saisieErr").textContent = "Fiche non enregistrée : " + x.message; } finally { $("saisieOk").disabled = false; }
 };
 
+// ---- Parties cassees : le pointille est refait a chaque affichage, la photo enregistree reste intacte
+async function pointes(f) {
+  const M = [], V = await Promise.all(f.vues.map(async v => { const z = zoneValide(v.racine); if (!v.pointe && !z) return v; const i = new Image(); i.src = v.url; await i.decode(); const {toile, manque, racine} = completer(i, v.pointe, z); if (!manque && !racine) return v; if (manque) M.push(manque); return {...v, url: url(toile, "image/png"), reconstituee: true}; }));
+  const m = M.reduce((s, x) => s + x, 0) / M.length, h = Number(String(f.hauteur).replace(",", ".")); return {vues: V, entiere: !M.length || !h ? "" : m > SURE ? "non estimée, trop de dent manque" : `env. ${Math.round(h / (1 - m))} mm (hypothèse)`};
+}
+
 // ---- Mise en page
 function nomEspece(f) { const i = f.espece.endsWith(" sp.") ? f.espece.slice(0, -4) : f.espece; return [f.cf ? "cf. " : "", el("em", {texte: i}), i === f.espece ? "" : " sp."]; }
-function page(f) {
+function page(f, {vues, entiere}) {
   const sp = espece(f.espece), [ordre, famille] = CLASSEMENT[f.espece.split(/[ ,]/)[0]] || ["", ""], d = dates(f.date), mm = v => v ? String(v).replace(".", ",") + " mm" : "";
   const ligne = (a, ...b) => b.some(Boolean) && el("tr", {}, el("th", {scope: "row", texte: a}), el("td", {}, ...b)), titre = t => el("h2", {texte: t}), liste = v => el("ol", {}, ...v.map(t => el("li", {texte: t}))), observe = f.observe.split("\n").map(t => t.trim()).filter(Boolean);
   return el("article", {class: "a4"},
     el("header", {}, el("div", {class: "g"}, el("p", {class: "k", texte: "Fiche d'identification · Dent de requin fossile"}), el("h1", {}, ...nomEspece(f)), el("p", {class: "s", texte: [f.auteur, sp.com, f.position].filter(Boolean).join(" · ")})),
       el("div", {class: "d"}, el("strong", {texte: AGE}), el("span", {texte: DUREE}), f.gisement && el("span", {class: "lieu", texte: f.gisement}), d.longue && el("span", {class: "date", texte: d.longue}))),
-    f.vues.length ? el("section", {class: "vues"}, ...f.vues.map(v => el("figure", {}, el("img", {src: v.url, alt: VUES[v.face]}), el("figcaption", {texte: VUES[v.face]})))) : null,
+    vues.length ? el("section", {class: "vues"}, ...vues.map(v => el("figure", {}, el("img", {src: v.url, alt: VUES[v.face]}), el("figcaption", {texte: VUES[v.face] + (v.reconstituee ? " · pointillé : reconstitution hypothétique" : "")})))) : null,
     el("section", {class: "corps"},
       el("div", {}, observe.length && titre("Observé sur cette dent"), observe.length && liste(observe), sp.crit.length ? titre("Critères de l'espèce") : null, sp.crit.length ? liste(sp.crit) : null, f.terrain && el("figure", {class: "terrain"}, el("img", {src: f.terrain, alt: "Photo de terrain"}))),
-      el("div", {}, titre("Fiche signalétique"), el("table", {}, el("tbody", {}, ligne("Classe", "Chondrichthyens"), ligne("Ordre", ordre), ligne("Famille", famille), ligne("Espèce", ...nomEspece(f)), ligne("Position", f.position), ligne("Hauteur", mm(f.hauteur)), ligne("Largeur (racine)", mm(f.largeur)),
+      el("div", {}, titre("Fiche signalétique"), el("table", {}, el("tbody", {}, ligne("Classe", "Chondrichthyens"), ligne("Ordre", ordre), ligne("Famille", famille), ligne("Espèce", ...nomEspece(f)), ligne("Position", f.position), ligne("Hauteur", mm(f.hauteur)), ligne("Avec la pointe", entiere), ligne("Largeur (racine)", mm(f.largeur)),
         ligne("État", f.etat), ligne("Gisement", f.gisement), ligne("Récolte", d.longue), ligne("Aide photo", f.aide))), sp.conf.length ? titre("À ne pas confondre") : null, sp.conf.length ? el("ul", {}, ...sp.conf.map(t => el("li", {texte: t}))) : null,
         (f.remarques || f.cf) && el("div", {class: "rem"}, el("strong", {texte: "Remarques"}), f.remarques && el("p", {texte: f.remarques}), f.cf && el("p", {texte: "« cf. » : détermination à confirmer."})))),
     el("footer", {}, el("span", {}, ...nomEspece(f), f.auteur && " " + f.auteur), el("span", {class: "ld", texte: [AGE, f.gisement, d.courte].filter(Boolean).join(" · ")})));
@@ -85,7 +92,7 @@ function ajuster(a) {
 }
 const echelle = () => { const a = document.querySelector("#impression .a4"); if (a) a.style.zoom = Math.min(1, (innerWidth - 16) / 794); };
 export async function montrer(f) {
-  const a = page(f), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});
+  const a = page(f, await pointes(f)), z = $("impression"), b = (t, onclick, fort) => el("button", {type: "button", class: "btn" + (fort ? " fort" : ""), texte: t, onclick}), avis = el("p", {class: "aide", role: "status"});
   // l'image est prete avant l'appui : le menu de partage ne s'ouvre que juste apres un geste
   let image = null; const partage = b("Partager", async () => {
     partage.disabled = true; try { image ??= imageFiche(a); avis.textContent = await partager(await image, nomFichier(f), document.title) === "enregistre" ? "Image de la fiche enregistrée dans les téléchargements." : ""; } catch (e) { image = null; avis.textContent = "Partage impossible : " + e.message; } finally { partage.disabled = false; }

@@ -1,5 +1,6 @@
 // Sauvegarde de toutes les fiches et du Squalodex dans un fichier, et importation (fusion, sans rien effacer).
 import {$, el} from "./dom.js";
+import {zoneValide} from "./extrapoler.js";
 import {dates, garder, jour, toutes} from "./fiche.js";
 import {partager} from "./partage.js";
 const FORMAT = "dents-requin", TEXTES = ["uid", "espece", "auteur", "position", "hauteur", "largeur", "etat", "gisement", "commune", "departement", "gps", "date", "observe", "remarques", "aide"], FACES = ["labiale", "profil", "linguale", "inconnue"];
@@ -32,7 +33,7 @@ async function sauver() {
 /** Ne garde du fichier que les champs connus, du bon type */
 function propre(f) {
   if (!f || typeof f !== "object" || typeof f.espece !== "string" || !f.espece) return null;
-  const r = {cf: !!f.cf, modifie: Number(f.modifie) || 0, vues: liste(f.vues).filter(v => v && image(v.url)).slice(0, 3).map(v => ({face: FACES.includes(v.face) ? v.face : "inconnue", url: v.url}))};
+  const r = {cf: !!f.cf, modifie: Number(f.modifie) || 0, vues: liste(f.vues).filter(v => v && image(v.url)).slice(0, 3).map(v => ({face: FACES.includes(v.face) ? v.face : "inconnue", url: v.url, ...(v.pointe > 0 && v.pointe <= .5 && {pointe: Number(v.pointe)}), ...(zoneValide(v.racine) && {racine: zoneValide(v.racine)})}))};
   for (const k of TEXTES) r[k] = typeof f[k] === "string" ? f[k].slice(0, 1000) : ""; r.uid ||= crypto.randomUUID(); if (image(f.terrain)) r.terrain = f.terrain; return r;
 }
 async function importer(fichier) {

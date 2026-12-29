@@ -11,6 +11,7 @@ Application web qui aide à déterminer les dents de requins du Miocène des Lan
 - **Résultat** : trois genres et trois espèces avec leur pourcentage, ou « Incertain ».
 - **Fiches** : une page A4 par dent, à imprimer, à enregistrer en PDF ou à partager en image.
 - **Photos de musées** : 12 des 18 espèces ou groupes, photos libres (CC0, CC BY).
+- **Pointe ou racine cassée** : reconstitution hypothétique en pointillé sur la fiche, sans effet sur l'identification.
 - **Sauvegarde** : toutes les fiches et le Squalodex dans un fichier, à recharger sur le même appareil ou sur un autre.
 - **Envoi** : des fiches choisies partent dans un fichier par le menu de partage, et s'ajoutent à celles d'un autre appareil.
 - **Squalodex** : avancement des trouvailles, sur 18 espèces ou groupes, avec pour chacun les citations publiées en Aquitaine.
@@ -24,4 +25,4 @@ Ouvrir [la page](https://tterraz.github.io/squalandes/) avec du réseau, toucher
 Pas de construction : `python3 -m http.server 8000`, puis http://localhost:8000. À chaque livraison, changer `VERSION` dans `sw.js` et `js/horsligne.js`. Les essais de `tests/` demandent Node, Firefox et des photos qui ne sont pas publiées.
 
 ## Licences
-Code sous GPL 3 ou ultérieure (`LICENSE`). Composants de tiers : `LICENCES.txt` et `licences/`.
+Code sous GPL 3 ou ultérieure (`LICENSE`). Composants de tiers : `LICENCES.txt` et `licences/`. Les contours de dents de `js/contours.js` gardent la licence de leur photo : plus de la moitié sont en CC BY-NC (usage non commercial).

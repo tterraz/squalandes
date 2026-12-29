@@ -24,4 +24,71 @@ Photos de references/ : detourees ou recadrees, et reduites. CC BY 4.0 : https:/
   squatina_1.jpg : Squatina lerichei Jordan & Beal, 1910, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039388033
   raies_1.jpg : Myliobatis Cuvier, 1816, Division of Vertebrate Paleontology, Yale Peabody Museum (YPM), CC0, https://www.gbif.org/occurrence/1039452483
   raies_2.jpg : Myliobatis Cuvier, 1816, The Trustees of the Natural History Museum, London (NHMUK), CC BY 4.0, https://www.gbif.org/occurrence/3327542389
+Contours de js/contours.js : 114 dents de collections publiees par GBIF, detourees, redressees et simplifiees. CC0 : 1039388086, 1039392185, 1039397200, 1039413040, 1039413999, 1039419069, 1039420188, 1039421077, 1039438542, 1039446009, 1039447771, 1316626906, 1316651676, 1316665620, 1316685828, 1316719375, 1316743954, 1316797586, 1316813199, 1316839848, 1316850396, 1316906639, 1316974696, 1316984883, 1317000887, 1317005165, 1317050614, 1317067241, 1317072529, 1317089187, 1317146010, 1317148652, 1317161415, 1317183432, 3322041888 (numeros d'occurrence GBIF). CC BY 4.0 et CC BY-NC 4.0 (usage non commercial, https://creativecommons.org/licenses/by-nc/4.0/) : liste ci-dessous. Ces contours gardent la licence de leur photo ; ils ne sont pas sous GPL.
+  contour Alopias latidens Leriche, 1909, Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389719
+  contour Alopias palatasi Kent, 2018, The Trustees of the Natural History Museum, London, CC BY 4.0, https://www.gbif.org/occurrence/1883677868
+  contour Carcharhinus Blainville, 1816, Kevin Kelly, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389404
+  contour Carcharhinus perezii (Poey, 1876), Jacob Q. M. Polzin, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389314
+  contour Carcharhinus perezii (Poey, 1876), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389914
+  contour Carcharias Rafinesque, 1810, Delwin Glasner, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390219
+  contour Carcharocles megalodon (Agassiz, 1835), Victor Perez, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390137
+  contour Carcharodon carcharias (Linnaeus, 1758), University of California Museum of Paleontology, CC BY 4.0, https://www.gbif.org/occurrence/2252528518
+  contour Carcharodon carcharias (Linnaeus, 1758), University of California Museum of Paleontology, CC BY 4.0, https://www.gbif.org/occurrence/2252528958
+  contour Carcharodon carcharias (Linnaeus, 1758), University of California Museum of Paleontology, CC BY 4.0, https://www.gbif.org/occurrence/2252528975
+  contour Carcharodon carcharias (Linnaeus, 1758), Victor Perez, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389420
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389359
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389364
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389372
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389453
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389593
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389633
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389684
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389790
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389805
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389828
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389881
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389883
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389894
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389924
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389976
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390021
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390029
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390079
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390236
+  contour Carcharodon hastalis (Agassiz, 1838), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390253
+  contour Carcharodon hastalis (Agassiz, 1838), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389568
+  contour Carcharodon hastalis (Agassiz, 1838), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390268
+  contour Carcharodon hastalis (Agassiz, 1838), Patrick Hsieh, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390189
+  contour Carcharodon hastalis (Agassiz, 1838), The Trustees of the Natural History Museum, London, CC BY 4.0, https://www.gbif.org/occurrence/3497275302
+  contour Carcharodon megalodon (Agassiz, 1835), University of California Museum of Paleontology, CC BY 4.0, https://www.gbif.org/occurrence/1061205237
+  contour Carcharodon megalodon (Agassiz, 1835), University of California Museum of Paleontology, CC BY 4.0, https://www.gbif.org/occurrence/1061205262
+  contour Carcharodon plicatilis (Agassiz, 1843), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389414
+  contour Carcharodon plicatilis (Agassiz, 1843), Lee Cone, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389802
+  contour Cosmopolitodus hastalis (Agassiz, 1838), Kevin Kelly, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389417
+  contour Galeocerdo Müller & Henle, 1837, Kevin Kelly, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389969
+  contour Galeocerdo aduncus (Agassiz, 1835), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389865
+  contour Galeocerdo aduncus (Agassiz, 1835), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390022
+  contour Hemipristis serra Agassiz, 1843, Charlie Smith, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389447
+  contour Hemipristis serra Agassiz, 1843, Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390015
+  contour Hemipristis serra Agassiz, 1843, Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390134
+  contour Isurus desori Sismonda, 1849, Daniel Peters, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389322
+  contour Isurus desori Sismonda, 1849, Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389384
+  contour Isurus desori Sismonda, 1849, Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390104
+  contour Isurus planus (Agassiz, 1856), Patrick Hsieh, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390278
+  contour Isurus retroflexus (Agassiz, 1838), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389483
+  contour Isurus retroflexus (Agassiz, 1838), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390206
+  contour Lamna cuspidata (Agassiz, 1843), Museum of Geology, UT, CC BY-NC 4.0, https://www.gbif.org/occurrence/415698097
+  contour Lamna denticulata Agassiz, 1843, Museum of Geology, UT, CC BY-NC 4.0, https://www.gbif.org/occurrence/415698104
+  contour Negaprion Whitley, 1940, Charlie Smith, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389896
+  contour Negaprion Whitley, 1940, Daniel Peters, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390018
+  contour Negaprion brevirostris (Poey, 1868), Victor Perez, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389652
+  contour Odontaspis Agassiz, 1838, The Trustees of the Natural History Museum, London, CC BY 4.0, https://www.gbif.org/occurrence/3327571396
+  contour Otodus angustidens (Agassiz, 1835), Mason Hintermeister, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073390271
+  contour Otodus chubutensis (Ameghino, 1901), Jacob Q. M. Polzin, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389630
+  contour Otodus megalodon (Agassiz, 1835), Gwen Kilian, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389454
+  contour Otodus megalodon (Agassiz, 1835), Gwen Kilian, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389946
+  contour Otodus megalodon (Agassiz, 1835), The Trustees of the Natural History Museum, London, CC BY 4.0, https://www.gbif.org/occurrence/3497284302
+  contour Parotodus Cappetta, 1980, Bill Heim, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389701
+  contour Parotodus Cappetta, 1980, Bill Heim, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389716
+  contour Physogaleus contortus (Gibbes, 1847), Kevin Kelly, CC BY-NC 4.0, https://www.gbif.org/occurrence/4073389549
 Textes des licences : licences/Apache-2.0.txt, licences/MIT-onnxruntime.txt. Code de l'application : GPL 3 ou ulterieure (LICENSE).
