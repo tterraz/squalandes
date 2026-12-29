@@ -14,32 +14,6 @@ export const REFERENCES = {
    "lot": false
   }
  ],
- "odontaspis": [
-  {
-   "f": "odontaspis_1.jpg",
-   "l": 372,
-   "h": 496,
-   "nom": "Odontaspis Agassiz, 1838",
-   "epoque": "Oligocène",
-   "auteur": "Division of Vertebrate Paleontology, Yale Peabody Museum",
-   "musee": "YPM",
-   "licence": "CC0",
-   "url": "https://www.gbif.org/occurrence/1039388086",
-   "lot": false
-  },
-  {
-   "f": "odontaspis_2.jpg",
-   "l": 199,
-   "h": 496,
-   "nom": "Odontaspis Agassiz, 1838",
-   "epoque": "",
-   "auteur": "National Museum of Natural History Luxembourg",
-   "musee": "MNHNL",
-   "licence": "CC BY 4.0",
-   "url": "https://www.gbif.org/occurrence/1891363726",
-   "lot": false
-  }
- ],
  "isurus": [
   {
    "f": "isurus_1.jpg",
@@ -117,18 +91,6 @@ export const REFERENCES = {
    "musee": "USNM",
    "licence": "CC0",
    "url": "https://www.gbif.org/occurrence/1316685828",
-   "lot": false
-  },
-  {
-   "f": "chubutensis_2.jpg",
-   "l": 384,
-   "h": 496,
-   "nom": "Carcharodon subauriculatus (Agassiz, 1839)",
-   "epoque": "Oligocène",
-   "auteur": "Robert Purdy",
-   "musee": "USNM",
-   "licence": "CC0",
-   "url": "https://www.gbif.org/occurrence/1316706580",
    "lot": false
   }
  ],
